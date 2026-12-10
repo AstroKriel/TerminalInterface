@@ -7,6 +7,7 @@
 ## stdlib
 import contextlib
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -18,6 +19,7 @@ from unittest import mock
 ## local
 from huginn import (
     _manage_output,
+    _script_ids,
     cmd_args,
     manage_log,
 )
@@ -345,6 +347,71 @@ class TestAsk_Answers(unittest.TestCase):
         )
         log_lines = log_file_path.read_text().splitlines()
         self.assertTrue(log_lines[-1].endswith("] ? save it again? [y/N] y"))
+
+
+class TestScriptLogFilePath_Layout(unittest.TestCase):
+
+    output_dir: Path
+    script_identity: _script_ids.ScriptIdentity = _script_ids.ScriptIdentity(
+        script_id="ww_package._scripts.plot_slices",
+        script_file_path=Path("/repo/src/ww_package/_scripts/plot_slices.py"),
+    )
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        excepthook_before = sys.excepthook
+        self.addCleanup(setattr, sys, "excepthook", excepthook_before)
+        temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary_directory.cleanup)
+        self.output_dir = Path(temporary_directory.name).resolve()
+        identity_patch = mock.patch.object(
+            _script_ids,
+            "get_running_script_identity",
+            return_value=self.script_identity,
+        )
+        identity_patch.start()
+        self.addCleanup(identity_patch.stop)
+
+    def test_path_is_logs_then_script_id_then_one_file_per_run(
+        self,
+    ) -> None:
+        log_file_path = manage_log.set_script_log_file_path(output_dir=self.output_dir)
+        script_logs_dir = self.output_dir / "logs" / "ww_package._scripts.plot_slices"
+        self.assertEqual(log_file_path.parent, script_logs_dir)
+        self.assertRegex(log_file_path.name, rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}-\d{{2}}_{os.getpid()}\.log$")
+
+    def test_run_starts_with_the_cmd_then_the_header_items(
+        self,
+    ) -> None:
+        log_file_path = manage_log.set_script_log_file_path(output_dir=self.output_dir)
+        with contextlib.redirect_stderr(io.StringIO()):
+            manage_log.log_note("first message")
+        log_lines = [_log_line.split("] ", 1)[1] for _log_line in log_file_path.read_text().splitlines()]
+        self.assertTrue(log_lines[0].startswith("$ "))
+        self.assertEqual(log_lines[1], "    · script id = ww_package._scripts.plot_slices")
+        self.assertEqual(log_lines[2], "    · script file = /repo/src/ww_package/_scripts/plot_slices.py")
+        self.assertEqual(log_lines[3], f"    · working dir = {Path.cwd()}")
+        self.assertEqual(log_lines[4], "○ first message")
+
+    def test_installs_the_crash_hook(
+        self,
+    ) -> None:
+        manage_log.set_script_log_file_path(output_dir=self.output_dir)
+        self.assertIs(sys.excepthook, manage_log._report_uncaught_exception)
+
+    def test_a_later_plain_path_has_no_header(
+        self,
+    ) -> None:
+        manage_log.set_script_log_file_path(output_dir=self.output_dir)
+        tool_log_file_path = self.output_dir / "tool.log"
+        manage_log.set_log_file_path(log_file_path=tool_log_file_path)
+        with contextlib.redirect_stderr(io.StringIO()):
+            manage_log.log_note("tool message")
+        log_lines = tool_log_file_path.read_text().splitlines()
+        self.assertEqual(len(log_lines), 2)
 
 
 ##

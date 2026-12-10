@@ -50,12 +50,14 @@ class _ActiveState:
     """
     What huginn tracks for the current run.
 
-    This covers the built-in params the user passed, the log file path set by the tool or script, whether the
-    invoked cmd of this run was written to that log file yet, and how many actions a dry run has skipped.
+    This covers the built-in params the user passed, the log file path set by the tool or script, the header items
+    that follow the invoked cmd in that log file, whether the invoked cmd of this run was written to that log file
+    yet, and how many actions a dry run has skipped.
     """
     built_in_params: BuiltInParams = dataclasses.field(default_factory=BuiltInParams)
     log_file_path_is_set: bool = False
     log_file_path: Path | None = None
+    log_file_header_items: dict[str, str] = dataclasses.field(default_factory=dict)
     invoked_cmd_was_written_to_log_file: bool = False
     num_skipped_actions: int = 0
 
@@ -76,7 +78,15 @@ def set_log_file_path(
     """Log to `log_file_path` from here on, or to nothing for `None`; a new log file starts with the invoked cmd."""
     _active_state.log_file_path_is_set = True
     _active_state.log_file_path = log_file_path
+    _active_state.log_file_header_items = {}
     _active_state.invoked_cmd_was_written_to_log_file = False
+
+
+def set_log_file_header_items(
+    header_items: dict[str, str],
+) -> None:
+    """Write `header_items` under the invoked cmd, one per line, when the run first writes to its log file."""
+    _active_state.log_file_header_items = dict(header_items)
 
 
 def reset_active_state() -> None:
@@ -114,6 +124,7 @@ _CONSOLE_STDOUT = rich_Console(
     highlight=False,
     stderr=False,
 )
+_LOG_HEADER_INDENT = " " * 4
 
 
 def _get_time_stamp() -> str:
@@ -179,6 +190,11 @@ def append_to_log_file(
         invoked_cmd = shlex.join(invoked_cmd_parts)
         msg_text = f"$ {invoked_cmd}"
         log_lines.append(msg_text)
+        header_lines = [
+            f"{_LOG_HEADER_INDENT}· {_item_name} = {_item_value}"
+            for _item_name, _item_value in _active_state.log_file_header_items.items()
+        ]
+        log_lines.extend(header_lines)
     log_lines.extend(msg_plain.splitlines())
     time_stamp = _get_time_stamp()
     msg_for_log_file = "".join(f"[{time_stamp}] {_log_line}\n" for _log_line in log_lines)

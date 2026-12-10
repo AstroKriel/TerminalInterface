@@ -6,6 +6,8 @@
 
 ## stdlib
 import argparse
+import datetime
+import os
 import sys
 import traceback
 from collections.abc import Mapping
@@ -17,14 +19,15 @@ from typing import Any, NoReturn
 from huginn import (
     _manage_output,
     _message_styles,
+    _script_ids,
     cmd_args,
 )
 from huginn._message_styles import OutcomeStatus as OutcomeStatus
 
 ##
 ## === LOG FILE
-## a tool sets its log file path before `run_cli`: a path, or `None` to log nothing. A script may set one too;
-## until a path is set, messages go to the terminal only.
+## a tool sets its log file path before `run_cli`: a path, or `None` to log nothing. A script that writes outputs
+## calls `set_script_log_file_path` with its output dir instead; until a path is set, messages go to the terminal only.
 ##
 
 
@@ -42,6 +45,33 @@ def get_home_log_file_path(
     tool_name: str,
 ) -> Path:
     return Path.home() / ".huginn_logs" / f"{tool_name}.log"
+
+
+def set_script_log_file_path(
+    *,
+    output_dir: Path,
+) -> Path:
+    """
+    Log this run of the script to a file of its own under `output_dir`, and return the path of that file.
+
+    The path is `<output dir>/logs/<script id>/<YYYY-MM-DD_HH-MM-SS>_<pid>.log`, so no two scripts and no two runs
+    ever share a file. The script id is where the running script lives, e.g. `<package>.<module>`, so a renamed
+    script starts a new folder. The log starts with the invoked cmd, then the script id, the script file, and the
+    working dir. Only the `main` of a script calls this; a library never does.
+    """
+    script_identity = _script_ids.get_running_script_identity()
+    run_started_at = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    run_file_name = f"{run_started_at}_{os.getpid()}.log"
+    log_file_path = output_dir.resolve() / "logs" / script_identity.script_id / run_file_name
+    set_log_file_path(log_file_path=log_file_path)
+    _manage_output.set_log_file_header_items(
+        {
+            "script id": script_identity.script_id,
+            "script file": str(script_identity.script_file_path),
+            "working dir": str(Path.cwd()),
+        },
+    )
+    return log_file_path
 
 
 ##

@@ -63,7 +63,9 @@ $ example_tool --dry-run pull --rebase
 ↪ success: up to date
 ```
 
-Every tool sets its log file path before `run_cli`: a path to log there, or `None` to log nothing; `run_cli` stops a tool that has not. A script may set one too. Until a path is set, messages go to the terminal only, so a library that logs through huginn needs no setup from the script that calls it. `get_home_log_file_path` gives `~/.huginn_logs/<tool name>.log`; a job script can instead pass a folder of its own, so parallel jobs never share one file.
+Every tool sets its log file path before `run_cli`: a path to log there, or `None` to log nothing; `run_cli` stops a tool that has not. A script may set one too. Until a path is set, messages go to the terminal only, so a library that logs through huginn needs no setup from the script that calls it. `get_home_log_file_path` gives `~/.huginn_logs/<tool name>.log`.
+
+A script that writes outputs calls `set_script_log_file_path(output_dir=...)` in its `main` instead, and never names its log: each run gets its own file at `<output dir>/logs/<script id>/<YYYY-MM-DD_HH-MM-SS>_<pid>.log`, so no two scripts and no two runs share a file. The script id says where the script lives: the module path for an installed cmd or a module run with `-m`, e.g. `ww_package._scripts.plot_slices`, and the project name then the dotted file path for a file run as a script, e.g. `my_project.scripts.plot_slices`. A renamed script starts a new folder. Each run starts with the invoked cmd, the script id, the script file, and the working dir.
 
 Setting the log file path also installs a hook for exceptions that nothing catches: each one is reported as `↪ error: <message>`, then its traceback, and the log file gets both. Library code reports a failure with `report_failure(text, raise_error=..., exception_type=...)`, which raises when `raise_error` is `True` and otherwise reports `↪ failure: <text>` and lets the run carry on.
 
