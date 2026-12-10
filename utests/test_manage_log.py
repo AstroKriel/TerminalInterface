@@ -7,6 +7,7 @@
 ## stdlib
 import contextlib
 import io
+import sys
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -143,6 +144,97 @@ class TestLogFunctions_Output(unittest.TestCase):
         self.assertEqual(stderr_buffer.getvalue(), "↪ error: broken\n")
 
 
+class TestReportFailure_RaiseOrCarryOn(unittest.TestCase):
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+
+    def test_raises_value_error_by_default(
+        self,
+    ) -> None:
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer), self.assertRaises(ValueError) as error_context:
+            manage_log.report_failure("Invalid sim_time: nan.", raise_error=True)
+        self.assertEqual(str(error_context.exception), "Invalid sim_time: nan.")
+        self.assertEqual(stderr_buffer.getvalue(), "")
+
+    def test_raises_the_exception_type_of_the_caller(
+        self,
+    ) -> None:
+        with self.assertRaises(FileNotFoundError):
+            manage_log.report_failure(
+                "no snapshot at <path>.",
+                raise_error=True,
+                exception_type=FileNotFoundError,
+            )
+
+    def test_carrying_on_reports_a_failure_outcome(
+        self,
+    ) -> None:
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer):
+            manage_log.report_failure("Invalid sim_time: nan.", raise_error=False)
+        self.assertEqual(stderr_buffer.getvalue(), "↪ failure: Invalid sim_time: nan.\n")
+
+
+class TestUncaughtException_Report(unittest.TestCase):
+
+    log_file_path: Path
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        excepthook_before = sys.excepthook
+        self.addCleanup(setattr, sys, "excepthook", excepthook_before)
+        temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary_directory.cleanup)
+        self.log_file_path = Path(temporary_directory.name) / "tool.log"
+
+    def _raise_and_report(
+        self,
+        exception: BaseException,
+    ) -> str:
+        stderr_buffer = io.StringIO()
+        try:
+            raise exception
+        except BaseException as caught_exception:
+            with contextlib.redirect_stderr(stderr_buffer):
+                sys.excepthook(type(caught_exception), caught_exception, caught_exception.__traceback__)
+        return stderr_buffer.getvalue()
+
+    def test_setting_the_log_file_path_installs_the_hook(
+        self,
+    ) -> None:
+        manage_log.set_log_file_path(log_file_path=None)
+        self.assertIs(sys.excepthook, manage_log._report_uncaught_exception)
+
+    def test_reports_an_error_line_then_the_traceback(
+        self,
+    ) -> None:
+        manage_log.set_log_file_path(log_file_path=self.log_file_path)
+        stderr_text = self._raise_and_report(RuntimeError("snapshot [3] is missing"))
+        stderr_lines = stderr_text.splitlines()
+        self.assertEqual(stderr_lines[0], "↪ error: snapshot [3] is missing")
+        self.assertEqual(stderr_lines[1], "Traceback (most recent call last):")
+        self.assertEqual(stderr_lines[-1], "RuntimeError: snapshot [3] is missing")
+        log_lines = self.log_file_path.read_text().splitlines()
+        self.assertTrue(log_lines[1].endswith("] ↪ error: snapshot [3] is missing"))
+        self.assertTrue(log_lines[2].endswith("]     Traceback (most recent call last):"))
+        self.assertTrue(log_lines[-1].endswith("]     RuntimeError: snapshot [3] is missing"))
+
+    def test_exception_with_no_message_is_named_by_its_type(
+        self,
+    ) -> None:
+        manage_log.set_log_file_path(log_file_path=None)
+        stderr_text = self._raise_and_report(KeyError())
+        self.assertTrue(stderr_text.startswith("↪ error: KeyError\n"))
+
+
 class TestAsk_Answers(unittest.TestCase):
 
     def setUp(
@@ -230,22 +322,15 @@ class TestAsk_Answers(unittest.TestCase):
             stderr_buffer.getvalue(),
         )
 
-    def test_unset_log_file_path_raises_before_asking(
+    def test_unset_log_file_path_still_asks(
         self,
     ) -> None:
-        stderr_buffer = io.StringIO()
-        with (
-                mock.patch.object(_manage_output._active_state, "log_file_path_is_set", False),
-                mock.patch("builtins.input") as mock_input,
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(_manage_output.LogFileError),
-        ):
-            manage_log.ask(
-                "save it again?",
-                input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
-            )
-        mock_input.assert_not_called()
-        self.assertEqual(stderr_buffer.getvalue(), "")
+        answer, stderr_text = self._ask(
+            answers=["y"],
+            input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
+        )
+        self.assertTrue(answer)
+        self.assertEqual(stderr_text, "? save it again? [y/N] y\n")
 
     def test_question_and_answer_are_logged_as_one_line(
         self,

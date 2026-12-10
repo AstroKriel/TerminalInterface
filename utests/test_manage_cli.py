@@ -111,6 +111,13 @@ def _make_command_line_tool(
 
 class TestCommand_ArgumentMapping(unittest.TestCase):
 
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        _set_home_log_file_path()
+
     def _call_with(
         self,
         *,
@@ -242,6 +249,13 @@ class TestCommand_ArgumentMapping(unittest.TestCase):
 
 class TestArgument_InputValueType(unittest.TestCase):
 
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        _set_home_log_file_path()
+
     def test_input_value_type_sets_placeholder_and_conversion(
         self,
     ) -> None:
@@ -349,6 +363,13 @@ class TestCommandDefinitions_Checks(unittest.TestCase):
 
 
 class TestTypedNames_ShortName(unittest.TestCase):
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        _set_home_log_file_path()
 
     def test_short_and_long_forms_both_reach_the_cmd(
         self,

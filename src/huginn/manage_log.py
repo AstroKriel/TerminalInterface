@@ -7,8 +7,10 @@
 ## stdlib
 import argparse
 import sys
+import traceback
 from collections.abc import Mapping
 from pathlib import Path
+from types import TracebackType
 from typing import Any, NoReturn
 
 ## local
@@ -21,7 +23,8 @@ from huginn._message_styles import OutcomeStatus as OutcomeStatus
 
 ##
 ## === LOG FILE
-## every tool and script sets its log file path before its first message: a path, or `None` to log nothing.
+## a tool sets its log file path before `run_cli`: a path, or `None` to log nothing. A script may set one too;
+## until a path is set, messages go to the terminal only.
 ##
 
 
@@ -29,7 +32,9 @@ def set_log_file_path(
     *,
     log_file_path: Path | None,
 ) -> None:
+    """Log to `log_file_path` from here on, or to nothing for `None`, and report uncaught exceptions as errors."""
     _manage_output.set_log_file_path(log_file_path=log_file_path)
+    sys.excepthook = _report_uncaught_exception
 
 
 def get_home_log_file_path(
@@ -139,6 +144,55 @@ def exit_with_error(
         text=text,
     )
     sys.exit(exit_code)
+
+
+def report_failure(
+    text: str,
+    *,
+    raise_error: bool,
+    exception_type: type[Exception] = ValueError,
+) -> None:
+    """
+    Raise `exception_type(text)` when `raise_error` is `True`; otherwise report a failure outcome, so the run
+    carries on and the caller can return `None`.
+    """
+    if raise_error:
+        raise exception_type(text)
+    log_outcome(
+        text,
+        status=OutcomeStatus.FAILURE,
+    )
+
+
+def _report_uncaught_exception(
+    exception_type: type[BaseException],
+    exception: BaseException,
+    exception_traceback: TracebackType | None,
+) -> None:
+    """
+    Report an exception nothing caught as an error outcome, then print its traceback; the log file gets the
+    traceback indented under the error line. A keyboard interrupt keeps the plain Python report.
+    """
+    if issubclass(exception_type, KeyboardInterrupt):
+        sys.__excepthook__(exception_type, exception, exception_traceback)
+        return
+    error_text = str(exception)
+    if error_text == "":
+        error_text = exception_type.__name__
+    _render_and_route_msg(
+        message_style=OutcomeStatus.ERROR.value,
+        text=error_text,
+    )
+    traceback_text = "".join(
+        traceback.format_exception(
+            exception_type,
+            exception,
+            exception_traceback,
+        ),
+    )
+    traceback_indented = "".join(f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines())
+    _manage_output.append_to_log_file(_manage_output.escape_markup(traceback_indented))
+    sys.stderr.write(traceback_text)
 
 
 ##

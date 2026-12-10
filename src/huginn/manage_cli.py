@@ -376,6 +376,10 @@ def run_cli(
             f"no command given; run `{command_line_tool.name} --help` to see the commands",
             exit_code=2,
         )
+    elif not _manage_output.check_log_file_path_is_set():
+        manage_log.exit_with_error(
+            "no log file path set; call `manage_log.set_log_file_path` before `run_cli`, with a path, or with `None` to log nothing.",
+        )
     built_in_params = _manage_output.BuiltInParams.from_parsed_args(parsed_args)
     _manage_output.set_built_in_params(built_in_params)
     cmds_by_name = {_cmd.name: _cmd for _cmd in command_line_tool.all_cmds}

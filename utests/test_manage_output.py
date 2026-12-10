@@ -158,17 +158,15 @@ class TestRouteMsg_Log(unittest.TestCase):
             ],
         )
 
-    def test_unset_log_file_path_raises_before_the_terminal_shows_anything(
+    def test_unset_log_file_path_shows_the_terminal_only(
         self,
     ) -> None:
         stderr_buffer = io.StringIO()
-        with (
-                mock.patch.object(_manage_output._active_state, "log_file_path_is_set", False),
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(_manage_output.LogFileError),
-        ):
+        with contextlib.redirect_stderr(stderr_buffer):
             _manage_output.route_msg("→ git push")
-        self.assertEqual(stderr_buffer.getvalue(), "")
+        self.assertFalse(_manage_output.check_log_file_path_is_set())
+        self.assertEqual(stderr_buffer.getvalue(), "→ git push\n")
+        self.assertFalse(self.log_file_path.exists())
 
     def test_append_writes_the_log_file_only(
         self,

@@ -80,9 +80,13 @@ def set_log_file_path(
 
 
 def reset_active_state() -> None:
-    """Return to the defaults: actions shown, and no log file."""
+    """Return to the defaults: actions shown, and no log file path set."""
     global _active_state
-    _active_state = _ActiveState(log_file_path_is_set=True)
+    _active_state = _ActiveState()
+
+
+def check_log_file_path_is_set() -> bool:
+    return _active_state.log_file_path_is_set
 
 
 def get_active_built_in_params() -> BuiltInParams:
@@ -99,7 +103,7 @@ def get_num_skipped_actions() -> int:
 
 ##
 ## === ROUTING
-## a rendered message goes to the terminal and, unless the log file is `None`, to the log file.
+## a rendered message goes to the terminal and, when a log file path is set and not `None`, to the log file.
 ##
 
 _CONSOLE_STDERR = rich_Console(
@@ -152,14 +156,7 @@ def _print_to_console(
 
 
 class LogFileError(Exception):
-    """No log file path was set, or the log file could not be written, so the run stops before anything else is done."""
-
-
-def _check_log_file_path_is_set() -> None:
-    if not _active_state.log_file_path_is_set:
-        raise LogFileError(
-            "no log file path set; call `manage_log.set_log_file_path` with a path, or with `None` to log nothing.",
-        )
+    """A tool set no log file path, or the log file could not be written, so the run stops before anything else."""
 
 
 def append_to_log_file(
@@ -169,10 +166,9 @@ def append_to_log_file(
     Append a message to the log file only, one time-stamped line per line of the message, e.g. a wrapped command,
     after the invoked cmd when it is the first message of this run.
 
-    Nothing is written in dry-run or when the log file is `None`. Logging before the log file path is set raises,
-    even in dry-run, so a tool or script that forgot to set it finds out on its first message.
+    Nothing is written in dry-run, when the log file is `None`, or before any log file path is set, so a library
+    that logs needs no setup from the script that calls it.
     """
-    _check_log_file_path_is_set()
     log_file_path = _active_state.log_file_path
     if _active_state.built_in_params.dry_run or (log_file_path is None):
         return
@@ -208,7 +204,7 @@ def route_msg(
     prepend_empty_line: bool = False,
 ) -> None:
     """
-    Send one rendered message to each destination it belongs in: the log file unless it is `None`, then the console.
+    Send one rendered message to each destination it belongs in: the log file when there is one, then the console.
 
     The log comes first, so a message that cannot be logged is never shown as if its action went ahead. A hidden
     action is left off the console but still logged; the log file is never written in dry-run. An empty line before
@@ -234,7 +230,6 @@ def read_answer(
     An answer piped in is not echoed by the terminal, so it is printed after the question, and the output reads the
     same as a typed answer. Returns `None` when input ends without an answer, e.g. in a job with nothing to read.
     """
-    _check_log_file_path_is_set()
     try:
         answer = _CONSOLE_STDERR.input(f"{question_rendered} ")
     except EOFError:

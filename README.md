@@ -63,7 +63,9 @@ $ example_tool --dry-run pull --rebase
 ↪ success: up to date
 ```
 
-Every tool and script sets its log file path before its first message: a path to log there, or `None` to log nothing. A message before that raises `LogFileError`. `get_home_log_file_path` gives `~/.huginn_logs/<tool name>.log`; a job script can instead pass a folder of its own, so parallel jobs never share one file.
+Every tool sets its log file path before `run_cli`: a path to log there, or `None` to log nothing; `run_cli` stops a tool that has not. A script may set one too. Until a path is set, messages go to the terminal only, so a library that logs through huginn needs no setup from the script that calls it. `get_home_log_file_path` gives `~/.huginn_logs/<tool name>.log`; a job script can instead pass a folder of its own, so parallel jobs never share one file.
+
+Setting the log file path also installs a hook for exceptions that nothing catches: each one is reported as `↪ error: <message>`, then its traceback, and the log file gets both. Library code reports a failure with `report_failure(text, raise_error=..., exception_type=...)`, which raises when `raise_error` is `True` and otherwise reports `↪ failure: <text>` and lets the run carry on.
 
 `example_tool --help` lists the cmds, the built-in flags, and a style legend for reading the output.
 
