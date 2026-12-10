@@ -23,6 +23,7 @@ from huginn import _manage_output, _message_styles
 ##
 
 _CMD_NOT_FOUND_EXIT_CODE = 127
+_TIMED_OUT_EXIT_CODE = 124
 _STOP_TIMEOUT_SECONDS = 5
 _ACTION_ITEM_INDENT = " " * 4
 _MAX_CMD_LINE_CHARS = 100
@@ -138,12 +139,14 @@ def run_cmd_and_show_output(
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
     raise_error: bool = True,
+    timeout_seconds: float | None = None,
 ) -> bool:
     """
     Run a mutating command with its output shown live in the terminal; `True` iff it succeeded or was skipped in dry-run.
 
     The output is never captured, so a command that leaves a child running, as `xclip` does to hold the clipboard,
-    cannot hang the run. A failure raises `CalledProcessError`; with `raise_error=False` it returns `False` instead.
+    cannot hang the run. A failure raises `CalledProcessError`, and a command still running after `timeout_seconds`
+    is killed and raises `TimeoutExpired`; with `raise_error=False` either returns `False` instead.
     """
     if _manage_output.get_active_built_in_params().dry_run:
         _write_cmd(
@@ -157,10 +160,16 @@ def run_cmd_and_show_output(
         cmd_parts=cmd_parts,
     )
     flat_cmd_parts = _flatten_cmd_parts(cmd_parts)
-    result = subprocess.run(
-        flat_cmd_parts,
-        cwd=working_directory,
-    )
+    try:
+        result = subprocess.run(
+            flat_cmd_parts,
+            cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        if raise_error:
+            raise
+        return False
     if raise_error and (result.returncode != 0):
         raise subprocess.CalledProcessError(
             returncode=result.returncode,
@@ -174,14 +183,16 @@ def run_cmd_and_discard_output(
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
     raise_error: bool = True,
+    timeout_seconds: float | None = None,
 ) -> bool:
     """
     Run a mutating command with its stdout and stderr discarded; `True` iff it succeeded or was skipped in dry-run.
 
     For a command that prints nothing useful and may leave a child running that keeps its output open, e.g. `xclip`,
     whose child holds the clipboard: with the output discarded, the child cannot hold a pipe the tool writes to, so
-    `<tool> | tee <log>` still ends. The command is still printed. A failure raises `CalledProcessError`; with
-    `raise_error=False` it returns `False` instead.
+    `<tool> | tee <log>` still ends. The command is still printed. A failure raises `CalledProcessError`, and a
+    command still running after `timeout_seconds` is killed and raises `TimeoutExpired`; with `raise_error=False`
+    either returns `False` instead.
     """
     if _manage_output.get_active_built_in_params().dry_run:
         _write_cmd(
@@ -195,12 +206,18 @@ def run_cmd_and_discard_output(
         cmd_parts=cmd_parts,
     )
     flat_cmd_parts = _flatten_cmd_parts(cmd_parts)
-    result = subprocess.run(
-        flat_cmd_parts,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        cwd=working_directory,
-    )
+    try:
+        result = subprocess.run(
+            flat_cmd_parts,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        if raise_error:
+            raise
+        return False
     if raise_error and (result.returncode != 0):
         raise subprocess.CalledProcessError(
             returncode=result.returncode,
@@ -260,12 +277,14 @@ def run_cmd_and_capture_output(
     *,
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
+    timeout_seconds: float | None = None,
 ) -> str:
     """
     Run a mutating command and return its stdout with surrounding whitespace stripped; empty string in dry-run.
 
     In dry-run the empty string is a placeholder for an unknown value; anything that depends on it should report a
-    skipped outcome instead of carrying on with it.
+    skipped outcome instead of carrying on with it. A failure raises `CalledProcessError`, and a command still
+    running after `timeout_seconds` is killed and raises `TimeoutExpired`.
     """
     if _manage_output.get_active_built_in_params().dry_run:
         _write_cmd(
@@ -285,6 +304,7 @@ def run_cmd_and_capture_output(
         text=True,
         check=True,
         cwd=working_directory,
+        timeout=timeout_seconds,
     )
     return result.stdout.strip()
 
@@ -373,22 +393,30 @@ def query_cmd_and_show_output(
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
     raise_error: bool = True,
+    timeout_seconds: float | None = None,
 ) -> bool:
     """
     Run a read-only command with its output shown live in the terminal, e.g. a log or a diff for the user to read;
     runs even in dry-run, since it changes nothing. `True` iff it succeeded.
 
-    A failure raises `CalledProcessError`; with `raise_error=False` it returns `False` instead.
+    A failure raises `CalledProcessError`, and a command still running after `timeout_seconds` is killed and raises
+    `TimeoutExpired`; with `raise_error=False` either returns `False` instead.
     """
     _write_cmd(
         action=_message_styles.Action.QUERY_CMD,
         cmd_parts=cmd_parts,
     )
     flat_cmd_parts = _flatten_cmd_parts(cmd_parts)
-    result = subprocess.run(
-        flat_cmd_parts,
-        cwd=working_directory,
-    )
+    try:
+        result = subprocess.run(
+            flat_cmd_parts,
+            cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        if raise_error:
+            raise
+        return False
     if raise_error and (result.returncode != 0):
         raise subprocess.CalledProcessError(
             returncode=result.returncode,
@@ -402,23 +430,31 @@ def query_cmd_and_capture_output(
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
     raise_error: bool = True,
+    timeout_seconds: float | None = None,
 ) -> str:
     """
     Run a read-only command and return its stdout with surrounding whitespace stripped; runs even in dry-run.
 
-    A non-zero exit raises `CalledProcessError`; with `raise_error=False` it returns an empty string instead.
+    A non-zero exit raises `CalledProcessError`, and a command still running after `timeout_seconds` is killed and
+    raises `TimeoutExpired`; with `raise_error=False` either returns an empty string instead.
     """
     _write_cmd(
         action=_message_styles.Action.QUERY_CMD,
         cmd_parts=cmd_parts,
     )
     flat_cmd_parts = _flatten_cmd_parts(cmd_parts)
-    result = subprocess.run(
-        flat_cmd_parts,
-        capture_output=True,
-        text=True,
-        cwd=working_directory,
-    )
+    try:
+        result = subprocess.run(
+            flat_cmd_parts,
+            capture_output=True,
+            text=True,
+            cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        if raise_error:
+            raise
+        return ""
     if raise_error and (result.returncode != 0):
         raise subprocess.CalledProcessError(
             returncode=result.returncode,
@@ -433,11 +469,13 @@ def query_cmd_and_capture_outcome(
     *,
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
+    timeout_seconds: float | None = None,
 ) -> CommandOutcome:
     """
     Run a read-only command and return its stdout, stderr, and exit code unstripped as a `CommandOutcome`; never raises.
 
-    A program that is not installed is reported as exit status 127, the shell code for command not found.
+    A program that is not installed is reported as exit status 127, the shell code for command not found. A command
+    still running after `timeout_seconds` is killed and reported as exit status 124, the code `timeout` uses.
     """
     _write_cmd(
         action=_message_styles.Action.QUERY_CMD,
@@ -450,6 +488,15 @@ def query_cmd_and_capture_outcome(
             capture_output=True,
             text=True,
             cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        return CommandOutcome(
+            cmd=shlex.join(flat_cmd_parts),
+            working_directory=working_directory,
+            exit_code=_TIMED_OUT_EXIT_CODE,
+            stdout="",
+            stderr=f"timed out after {timeout_seconds} s.",
         )
     except FileNotFoundError:
         return CommandOutcome(
@@ -472,18 +519,27 @@ def query_cmd_and_discard_output(
     *,
     cmd_parts: CmdParts,
     working_directory: Path | None = None,
+    timeout_seconds: float | None = None,
 ) -> int:
-    """Run a read-only command and return its exit code, for yes/no checks; the command is shown, and its output is discarded."""
+    """
+    Run a read-only command and return its exit code, for yes/no checks; the command is shown, and its output is discarded.
+
+    A command still running after `timeout_seconds` is killed and returns 124, the code `timeout` uses.
+    """
     _write_cmd(
         action=_message_styles.Action.QUERY_CMD,
         cmd_parts=cmd_parts,
     )
     flat_cmd_parts = _flatten_cmd_parts(cmd_parts)
-    result = subprocess.run(
-        flat_cmd_parts,
-        capture_output=True,
-        cwd=working_directory,
-    )
+    try:
+        result = subprocess.run(
+            flat_cmd_parts,
+            capture_output=True,
+            cwd=working_directory,
+            timeout=timeout_seconds,
+        )
+    except subprocess.TimeoutExpired:
+        return _TIMED_OUT_EXIT_CODE
     return result.returncode
 
 

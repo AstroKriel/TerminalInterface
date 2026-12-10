@@ -567,6 +567,87 @@ class TestQueryCmdAndDiscardOutput_Behaviour(unittest.TestCase):
         self.assertEqual(mock_run.call_args.kwargs["cwd"], Path("/tmp"))
 
 
+class TestRunners_Timeout(unittest.TestCase):
+
+    slow_cmd_parts: list[str] = ["sleep", "5"]
+    timeout_seconds: float = 0.1
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+
+    def test_runners_raise_timeout_expired_by_default(
+        self,
+    ) -> None:
+        runners = [
+            manage_shell.run_cmd_and_show_output,
+            manage_shell.run_cmd_and_discard_output,
+            manage_shell.run_cmd_and_capture_output,
+            manage_shell.query_cmd_and_show_output,
+            manage_shell.query_cmd_and_capture_output,
+        ]
+        for runner in runners:
+            with self.subTest(runner=runner.__name__):
+                with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(subprocess.TimeoutExpired):
+                    runner(
+                        cmd_parts=self.slow_cmd_parts,
+                        timeout_seconds=self.timeout_seconds,
+                    )
+
+    def test_runners_return_their_failure_value_when_not_raising(
+        self,
+    ) -> None:
+        runners_and_failure_values = [
+            (manage_shell.run_cmd_and_show_output, False),
+            (manage_shell.run_cmd_and_discard_output, False),
+            (manage_shell.query_cmd_and_show_output, False),
+            (manage_shell.query_cmd_and_capture_output, ""),
+        ]
+        for runner, failure_value in runners_and_failure_values:
+            with self.subTest(runner=runner.__name__):
+                with contextlib.redirect_stderr(io.StringIO()):
+                    returned_value = runner(
+                        cmd_parts=self.slow_cmd_parts,
+                        raise_error=False,
+                        timeout_seconds=self.timeout_seconds,
+                    )
+                self.assertEqual(returned_value, failure_value)
+
+    def test_capture_outcome_reports_exit_status_124(
+        self,
+    ) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            cmd_outcome = manage_shell.query_cmd_and_capture_outcome(
+                cmd_parts=self.slow_cmd_parts,
+                timeout_seconds=self.timeout_seconds,
+            )
+        self.assertEqual(cmd_outcome.exit_code, 124)
+        self.assertEqual(cmd_outcome.stderr, f"timed out after {self.timeout_seconds} s.")
+        self.assertFalse(cmd_outcome.has_succeeded)
+
+    def test_discard_output_query_returns_exit_status_124(
+        self,
+    ) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            exit_code = manage_shell.query_cmd_and_discard_output(
+                cmd_parts=self.slow_cmd_parts,
+                timeout_seconds=self.timeout_seconds,
+            )
+        self.assertEqual(exit_code, 124)
+
+    def test_no_timeout_by_default(
+        self,
+    ) -> None:
+        with mock.patch("subprocess.run") as mock_run, contextlib.redirect_stderr(io.StringIO()):
+            mock_run.return_value = mock.MagicMock(returncode=0, stdout="")
+            manage_shell.run_cmd_and_show_output(cmd_parts=["true"])
+            manage_shell.query_cmd_and_capture_output(cmd_parts=["true"])
+        for call in mock_run.call_args_list:
+            self.assertIsNone(call.kwargs["timeout"])
+
+
 ##
 ## === ENTRY POINT
 ##

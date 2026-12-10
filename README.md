@@ -67,6 +67,8 @@ Every tool sets its log file path before `run_cli`: a path to log there, or `Non
 
 Setting the log file path also installs a hook for exceptions that nothing catches: each one is reported as `↪ error: <message>`, then its traceback, and the log file gets both. Library code reports a failure with `report_failure(text, raise_error=..., exception_type=...)`, which raises when `raise_error` is `True` and otherwise reports `↪ failure: <text>` and lets the run carry on.
 
+Every runner that waits for its command takes `timeout_seconds`, with no limit by default. A command still running past it is killed, and the timeout is a failure like any other: it raises `subprocess.TimeoutExpired`, or with `raise_error=False` returns the failure value of the runner. Catch `subprocess.SubprocessError` to handle a failed and a timed-out command together.
+
 `example_tool --help` lists the cmds, the built-in flags, and a style legend for reading the output.
 
 ## Demos
