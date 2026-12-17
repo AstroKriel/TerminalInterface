@@ -341,7 +341,12 @@ def _build_arg_parser(
         metavar="<command>",
     )
     for cmd in command_line_tool.all_cmds:
-        cmd_arg_parser = cmd_arg_parsers.add_parser(cmd.name, help=cmd.description)
+        ## `help` is the line in the tool's cmd list; `description` heads the cmd's own `--help`
+        cmd_arg_parser = cmd_arg_parsers.add_parser(
+            cmd.name,
+            help=cmd.description,
+            description=cmd.description,
+        )
         for arg in cmd.args:
             arg.add_to_arg_parser(cmd_arg_parser)
     return arg_parser

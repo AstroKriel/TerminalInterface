@@ -749,6 +749,21 @@ class TestHelp_Output(unittest.TestCase):
                 argv=["--help"],
             )
 
+    def test_cmd_help_shows_the_cmd_description(
+        self,
+    ) -> None:
+        stdout_buffer = io.StringIO()
+        with (
+                contextlib.redirect_stdout(stdout_buffer),
+                self.assertRaises(SystemExit) as exit_context,
+        ):
+            manage_cli.run_cli(
+                command_line_tool=self._make_syncing_command_line_tool(),
+                argv=["alpha", "--help"],
+            )
+        self.assertEqual(exit_context.exception.code, 0)
+        self.assertIn("does alpha", stdout_buffer.getvalue())
+
     def test_separates_with_spaces_only(
         self,
     ) -> None:
