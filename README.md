@@ -71,6 +71,8 @@ Setting the log file path also installs a hook for exceptions that nothing catch
 
 Every runner that waits for its command takes `timeout_seconds`, with no limit by default. A command still running past it is killed, and the timeout is a failure like any other: it raises `subprocess.TimeoutExpired`, or with `raise_error=False` returns the failure value of the runner. Catch `subprocess.SubprocessError` to handle a failed and a timed-out command together.
 
+Everything huginn shows also goes to the log file, including actions left off the terminal by `--hide-actions`: message text, each command in full, and the purpose and items of a `run-fn` or `query-fn` action. The arguments of the function are never shown. A secret, e.g. an API token, therefore never goes in message text, `cmd_parts`, or `items`: pass it to the function as an argument, or give a command the path of a file that holds it.
+
 `example_tool --help` lists the cmds, the built-in flags, and a style legend for reading the output.
 
 ## Demos

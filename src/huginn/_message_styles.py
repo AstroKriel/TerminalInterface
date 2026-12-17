@@ -139,6 +139,12 @@ class Action(Enum):
         description="a cmd that only reads the system; the tool uses what it finds",
         label="query-cmd",
     )
+    QUERY_FN = MessageStyle(
+        colour=Colour.GREY,
+        symbol=Symbol.RIGHT_ARROW,
+        description="the tool's own Python only reads from outside the tool; not a cmd; the tool uses what it finds",
+        label="query-fn",
+    )
 
 
 ##

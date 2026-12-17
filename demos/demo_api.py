@@ -13,6 +13,7 @@ removed again at the end.
 ##
 
 ## stdlib
+import shutil
 from pathlib import Path
 
 ## local
@@ -43,6 +44,11 @@ def main() -> None:
     )
     manage_shell.query_cmd_and_discard_output(cmd_parts=["test", "-d", demo_dir])
     kernel_name = manage_shell.query_cmd_and_capture_output(cmd_parts=["uname", "-s"])
+    disk_usage = manage_shell.query_fn(
+        fn=shutil.disk_usage,
+        fn_kwargs={"path": "/tmp"},
+        purpose="read how much space is free for the demo folder",
+    )
     manage_shell.run_cmd_and_show_output(cmd_parts=["mkdir", "-p", demo_dir])
     notes_path = Path(demo_dir) / "notes.md"
     manage_shell.run_fn(
@@ -69,6 +75,7 @@ def main() -> None:
         status=manage_log.OutcomeStatus.SUCCESS,
         items={
             "kernel": kernel_name,
+            "free bytes": disk_usage.free,
             "path": demo_dir,
         },
     )

@@ -42,6 +42,21 @@ def _raise_disk_full() -> None:
     raise OSError("disk full")
 
 
+def _count_notes(
+    *,
+    notes: list[str],
+) -> int:
+    return len(notes)
+
+
+def _return_text() -> str:
+    return "text"
+
+
+def _raise_unreachable() -> str:
+    raise ConnectionError("unreachable")
+
+
 ##
 ## === TEST SUITE
 ##
@@ -387,6 +402,85 @@ class TestRunFn_Behaviour(unittest.TestCase):
     ) -> None:
         with self.assertRaises(TypeError):
             manage_shell.run_fn(_do_nothing, "do nothing")  # pyright: ignore[reportCallIssue]
+
+
+class TestQueryFn_Behaviour(unittest.TestCase):
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+
+    def test_returns_the_value_and_shows_its_name_purpose_and_items(
+        self,
+    ) -> None:
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer):
+            num_notes = manage_shell.query_fn(
+                fn=_count_notes,
+                fn_kwargs={"notes": ["first", "second"]},
+                purpose="count the notes",
+                items={"source": "notes service"},
+            )
+        self.assertEqual(num_notes, 2)
+        self.assertEqual(
+            stderr_buffer.getvalue(),
+            f"→ query-fn: {__name__}._count_notes(...)\n    · purpose = count the notes\n    · source = notes service\n",
+        )
+
+    def test_dry_run_still_runs_the_fn_and_counts_nothing(
+        self,
+    ) -> None:
+        _turn_on_dry_run()
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer):
+            text = manage_shell.query_fn(
+                fn=_return_text,
+                purpose="return text",
+            )
+        self.assertEqual(text, "text")
+        self.assertIn(f"→ query-fn: {__name__}._return_text()\n", stderr_buffer.getvalue())
+        self.assertEqual(_manage_output.get_num_skipped_actions(), 0)
+
+    def test_hide_actions_leaves_the_action_off_the_terminal(
+        self,
+    ) -> None:
+        _manage_output.set_built_in_params(_manage_output.BuiltInParams(hide_actions=True))
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer):
+            text = manage_shell.query_fn(
+                fn=_return_text,
+                purpose="return text",
+            )
+        self.assertEqual(text, "text")
+        self.assertEqual(stderr_buffer.getvalue(), "")
+
+    def test_a_lambda_or_partial_is_rejected(
+        self,
+    ) -> None:
+        for unnamed_fn in [lambda: "text", functools.partial(_return_text)]:
+            with self.subTest(unnamed_fn=unnamed_fn), contextlib.redirect_stderr(io.StringIO()):
+                with self.assertRaises(ValueError):
+                    manage_shell.query_fn(
+                        fn=unnamed_fn,
+                        purpose="return text",
+                    )
+
+    def test_an_error_from_the_fn_is_passed_on(
+        self,
+    ) -> None:
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(ConnectionError):
+            manage_shell.query_fn(
+                fn=_raise_unreachable,
+                purpose="fail",
+            )
+
+    def test_positional_args_are_rejected(
+        self,
+    ) -> None:
+        with self.assertRaises(TypeError):
+            manage_shell.query_fn(_return_text, "return text")  # pyright: ignore[reportCallIssue]
 
 
 class TestRunCmdAndCaptureOutput_Behaviour(unittest.TestCase):

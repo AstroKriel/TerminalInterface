@@ -13,13 +13,15 @@ import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypeVar
 
 ## local
 from huginn import _manage_output, _message_styles
 
 ##
 ## === COMMAND RUNNERS
-## every runner prints its command with `_format_cmd` before running it; `run_fn` prints the fn it calls instead.
+## every runner prints its command with `_format_cmd` before running it; `run_fn` and `query_fn` print the fn they
+## call instead.
 ##
 
 _CMD_NOT_FOUND_EXIT_CODE = 127
@@ -32,6 +34,9 @@ _CMD_CONTINUATION_INDENT = " " * 4
 ## an element is one arg, or a tuple of args that belong together, e.g. `("--model", <path>)`
 CmdPart = str | tuple[str, ...]
 CmdParts = Sequence[CmdPart]
+
+## what the fn given to `query_fn` returns, passed back to the tool unchanged
+FnReturn = TypeVar("FnReturn")
 
 
 def _flatten_cmd_parts(
@@ -311,7 +316,7 @@ def run_cmd_and_capture_output(
 
 def _get_fn_call_text(
     *,
-    fn: Callable[..., None],
+    fn: Callable[..., object],
     fn_kwargs: Mapping[str, object],
 ) -> str:
     """
@@ -323,7 +328,7 @@ def _get_fn_call_text(
     fn_is_named_callable = inspect.isfunction(fn) or inspect.ismethod(fn) or inspect.isbuiltin(fn)
     if (not fn_is_named_callable) or (fn.__name__ == "<lambda>"):
         raise ValueError(
-            f"run_fn: `fn` must be a named function or method, so the output can say where it lives; got `{fn!r}`.",
+            f"`fn` must be a named function or method, so the output can say where it lives; got `{fn!r}`.",
         )
     if len(fn_kwargs) == 0:
         call_marker = "()"
@@ -346,6 +351,43 @@ def _write_action_items(
         )
 
 
+def _resolve_fn_kwargs(
+    fn_kwargs: Mapping[str, object] | None,
+) -> Mapping[str, object]:
+    if fn_kwargs is None:
+        return {}
+    else:
+        return fn_kwargs
+
+
+def _write_fn_action(
+    *,
+    action: _message_styles.Action,
+    fn: Callable[..., object],
+    fn_kwargs: Mapping[str, object],
+    purpose: str,
+    items: Mapping[str, object] | None,
+    is_skipped: bool,
+) -> None:
+    """Write a fn as an action, then `purpose` and `items` under it."""
+    fn_call_text = _get_fn_call_text(
+        fn=fn,
+        fn_kwargs=fn_kwargs,
+    )
+    action_items: dict[str, object] = {"purpose": purpose}
+    if items is not None:
+        action_items.update(items)
+    _write_action(
+        action=action,
+        text=fn_call_text,
+        is_skipped=is_skipped,
+    )
+    _write_action_items(
+        items=action_items,
+        is_skipped=is_skipped,
+    )
+
+
 def run_fn(
     *,
     fn: Callable[..., None],
@@ -361,31 +403,49 @@ def run_fn(
     find it, then `purpose`, then `items`, e.g. the file it writes. `fn` is called with `fn_kwargs`. An exception
     raised by `fn` is passed on unchanged.
     """
-    resolved_fn_kwargs: Mapping[str, object]
-    if fn_kwargs is None:
-        resolved_fn_kwargs = {}
-    else:
-        resolved_fn_kwargs = fn_kwargs
-    fn_call_text = _get_fn_call_text(
+    resolved_fn_kwargs = _resolve_fn_kwargs(fn_kwargs)
+    is_skipped = _manage_output.get_active_built_in_params().dry_run
+    _write_fn_action(
+        action=_message_styles.Action.RUN_FN,
         fn=fn,
         fn_kwargs=resolved_fn_kwargs,
-    )
-    action_items: dict[str, object] = {"purpose": purpose}
-    if items is not None:
-        action_items.update(items)
-    is_skipped = _manage_output.get_active_built_in_params().dry_run
-    _write_action(
-        action=_message_styles.Action.RUN_FN,
-        text=fn_call_text,
-        is_skipped=is_skipped,
-    )
-    _write_action_items(
-        items=action_items,
+        purpose=purpose,
+        items=items,
         is_skipped=is_skipped,
     )
     if is_skipped:
         return
     fn(**resolved_fn_kwargs)
+
+
+def query_fn(
+    *,
+    fn: Callable[..., FnReturn],
+    purpose: str,
+    fn_kwargs: Mapping[str, object] | None = None,
+    items: Mapping[str, object] | None = None,
+) -> FnReturn:
+    """
+    Read from outside the tool with its own Python where a command could only hand back text for the tool to parse,
+    or would put a secret on screen, e.g. a request to a web service; return what `fn` returns; runs even in dry-run,
+    since it changes nothing.
+
+    Shown as a `query-fn` action naming the function and its module, then `purpose`, then `items`, as `run_fn` is.
+    Reading the tool's own files or measuring its own data is a plain step, not a query. `fn` is called with
+    `fn_kwargs`, which are not printed. huginn cannot safely stop Python running in its own process, so a `fn` that
+    waits on something outside the tool bounds that wait itself, e.g. with the `timeout` of `requests`. An exception
+    raised by `fn` is passed on unchanged.
+    """
+    resolved_fn_kwargs = _resolve_fn_kwargs(fn_kwargs)
+    _write_fn_action(
+        action=_message_styles.Action.QUERY_FN,
+        fn=fn,
+        fn_kwargs=resolved_fn_kwargs,
+        purpose=purpose,
+        items=items,
+        is_skipped=False,
+    )
+    return fn(**resolved_fn_kwargs)
 
 
 def query_cmd_and_show_output(
