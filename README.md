@@ -1,4 +1,4 @@
-# TerminalInterface
+# TerminalInterface (`huginn`; a raven of Odin)
 
 Shared building blocks for command line tools, as the `huginn` package. A tool supplies the text and picks what kind of message it is; huginn handles the styling.
 
@@ -8,7 +8,7 @@ It does three jobs:
 2. Running commands: every shell command is shown in full before it runs; a command that changes the system is skipped in a dry run.
 3. Building the interface: a tool describes its cmds once and gets argument parsing, grouped help, and the built-in flags `--dry-run` and `--hide-actions`.
 
-## Example
+## Quick start
 
 ```python
 from huginn import cmd_args, manage_cli, manage_log, manage_shell
@@ -76,3 +76,7 @@ Every runner that waits for its command takes `timeout_seconds`, with no limit b
 ## Demos
 
 [`demos/`](demos/) has two runnable examples: `demo_tool.py` is a small command line tool that keeps dated backups of a notes file in `/tmp/huginn_demo/`, so every cmd can be tried with `--dry-run` and `--hide-actions`; `demo_api.py` calls every output function once, so it shows every message type on one screen. Each one says how to run it at the top.
+
+## License
+
+This project is licensed under the MIT License; see the [LICENSE](./LICENSE) file for details.
