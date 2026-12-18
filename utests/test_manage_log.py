@@ -22,6 +22,7 @@ from huginn import (
     _script_ids,
     cmd_args,
     manage_log,
+    manage_shell,
 )
 
 ##
@@ -180,6 +181,70 @@ class TestReportFailure_RaiseOrCarryOn(unittest.TestCase):
         with contextlib.redirect_stderr(stderr_buffer):
             manage_log.report_failure("Invalid sim_time: nan.", raise_error=False)
         self.assertEqual(stderr_buffer.getvalue(), "↪ failure: Invalid sim_time: nan.\n")
+
+
+class TestLogOutcome_DryRun(unittest.TestCase):
+
+    def setUp(
+        self,
+    ) -> None:
+        _manage_output.reset_active_state()
+        self.addCleanup(_manage_output.reset_active_state)
+        _manage_output.set_built_in_params(_manage_output.BuiltInParams(dry_run=True))
+
+    def _run_task(
+        self,
+        *,
+        skips_an_action: bool,
+        status: manage_log.OutcomeStatus,
+    ) -> str:
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer):
+            manage_log.log_task("making it")
+            if skips_an_action:
+                manage_shell.run_cmd_and_show_output(cmd_parts=["touch", "<file>"])
+            manage_log.log_outcome("made it", status=status)
+        return stderr_buffer.getvalue()
+
+    def test_success_after_a_skipped_action_is_shown_as_skipped(
+        self,
+    ) -> None:
+        stderr_text = self._run_task(
+            skips_an_action=True,
+            status=manage_log.OutcomeStatus.SUCCESS,
+        )
+        self.assertEqual(stderr_text.splitlines()[-1], "↪ skipped: made it (dry run)")
+
+    def test_success_with_no_skipped_action_stays_a_success(
+        self,
+    ) -> None:
+        stderr_text = self._run_task(
+            skips_an_action=False,
+            status=manage_log.OutcomeStatus.SUCCESS,
+        )
+        self.assertEqual(stderr_text.splitlines()[-1], "↪ success: made it")
+
+    def test_other_statuses_are_kept_after_a_skipped_action(
+        self,
+    ) -> None:
+        stderr_text = self._run_task(
+            skips_an_action=True,
+            status=manage_log.OutcomeStatus.WARNING,
+        )
+        self.assertEqual(stderr_text.splitlines()[-1], "↪ warning: made it")
+
+    def test_a_skip_in_an_earlier_task_does_not_carry_over(
+        self,
+    ) -> None:
+        self._run_task(
+            skips_an_action=True,
+            status=manage_log.OutcomeStatus.SUCCESS,
+        )
+        stderr_text = self._run_task(
+            skips_an_action=False,
+            status=manage_log.OutcomeStatus.SUCCESS,
+        )
+        self.assertEqual(stderr_text.splitlines()[-1], "↪ success: made it")
 
 
 class TestUncaughtException_Report(unittest.TestCase):

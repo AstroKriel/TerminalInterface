@@ -52,7 +52,7 @@ class _ActiveState:
 
     This covers the built-in params the user passed, the log file path set by the tool or script, the header items
     that follow the invoked cmd in that log file, whether the invoked cmd of this run was written to that log file
-    yet, and how many actions a dry run has skipped.
+    yet, how many actions a dry run has skipped, and how many it had skipped when the current task started.
     """
     built_in_params: BuiltInParams = dataclasses.field(default_factory=BuiltInParams)
     log_file_path_is_set: bool = False
@@ -60,6 +60,7 @@ class _ActiveState:
     log_file_header_items: dict[str, str] = dataclasses.field(default_factory=dict)
     invoked_cmd_was_written_to_log_file: bool = False
     num_skipped_actions: int = 0
+    num_skipped_actions_at_task_start: int = 0
 
 
 _active_state = _ActiveState()
@@ -109,6 +110,14 @@ def record_skipped_action() -> None:
 
 def get_num_skipped_actions() -> int:
     return _active_state.num_skipped_actions
+
+
+def record_task_start() -> None:
+    _active_state.num_skipped_actions_at_task_start = _active_state.num_skipped_actions
+
+
+def check_task_skipped_an_action() -> bool:
+    return _active_state.num_skipped_actions > _active_state.num_skipped_actions_at_task_start
 
 
 ##

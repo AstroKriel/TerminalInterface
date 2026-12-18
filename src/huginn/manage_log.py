@@ -133,6 +133,7 @@ def log_task(
         msg_rendered,
         prepend_empty_line=prepend_empty_line,
     )
+    _manage_output.record_task_start()
 
 
 def log_outcome(
@@ -141,10 +142,20 @@ def log_outcome(
     status: OutcomeStatus,
     items: Mapping[str, object] | None = None,
 ) -> None:
-    """Report how a task or action ended, then its items, one per line; the status is required, never assumed."""
+    """
+    Report how a task or action ended, then its items, one per line; the status is required, never assumed. A success
+    in a task whose actions a dry run skipped is shown as skipped.
+    """
+    task_skipped_an_action = _manage_output.check_task_skipped_an_action()
+    if (status == OutcomeStatus.SUCCESS) and task_skipped_an_action:
+        shown_status = OutcomeStatus.SKIPPED
+        shown_text = f"{text} (dry run)"
+    else:
+        shown_status = status
+        shown_text = text
     _render_and_route_msg(
-        message_style=status.value,
-        text=text,
+        message_style=shown_status.value,
+        text=shown_text,
     )
     if items is not None:
         _render_and_route_items(items)
