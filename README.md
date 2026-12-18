@@ -1,4 +1,4 @@
-# TerminalInterface (`huginn`; a raven of Odin)
+# TerminalInterface (`huginn`; Odin's raven)
 
 Shared building blocks for command line tools, as the `huginn` package. A tool supplies the text and picks what kind of message it is; huginn handles the styling.
 
