@@ -6,6 +6,14 @@
 
 The aim of this package is to provide a simple, standardised way to do work in the terminal, with maximum transparency along the way. Every `huginn` tool reports its steps and runs its commands in the same way, so a workflow built with it can be trusted, understood, and even used to teach.
 
+## Getting set up
+
+```bash
+git clone git@github.com:AstroKriel/TerminalInterface.git
+cd TerminalInterface
+uv sync
+```
+
 ## Quick start
 
 ```python
