@@ -17,6 +17,9 @@ from typing import final
 ## third-party
 from rich.console import Console as rich_Console
 
+## personal
+from heimdall import validate_types
+
 ## local
 from huginn import (
     _manage_output,
@@ -56,6 +59,22 @@ class Command:
     def __post_init__(
         self,
     ) -> None:
+        validate_types.ensure_string(
+            param=self.name,
+            param_name=f"{type(self).__name__}.name",
+        )
+        validate_types.ensure_string(
+            param=self.description,
+            param_name=f"{type(self).__name__}.description",
+        )
+        if not callable(self.fn):
+            raise TypeError(f"`{type(self).__name__}.fn` must be callable; got `{type(self.fn).__name__}`.")
+        validate_types.ensure_sequence(
+            param=self.args,
+            param_name=f"{type(self).__name__}.args",
+            valid_seq_types=validate_types.RuntimeTypes.Sequences.ListLike,
+            valid_elem_types=(cmd_args.PositionalArgument, cmd_args.NamedArgument, cmd_args.FlagArgument),
+        )
         param_names = [_arg.param_name for _arg in self.args]
         repeated_param_names = {
             _param_name
@@ -91,6 +110,20 @@ class CommandGroup:
     title: str
     cmds: list[Command]
 
+    def __post_init__(
+        self,
+    ) -> None:
+        validate_types.ensure_string(
+            param=self.title,
+            param_name=f"{type(self).__name__}.title",
+        )
+        validate_types.ensure_sequence(
+            param=self.cmds,
+            param_name=f"{type(self).__name__}.cmds",
+            valid_seq_types=validate_types.RuntimeTypes.Sequences.ListLike,
+            valid_elem_types=Command,
+        )
+
 
 @dataclass(frozen=True)
 class CommandLineTool:
@@ -107,6 +140,20 @@ class CommandLineTool:
     def __post_init__(
         self,
     ) -> None:
+        validate_types.ensure_string(
+            param=self.name,
+            param_name=f"{type(self).__name__}.name",
+        )
+        validate_types.ensure_string(
+            param=self.description,
+            param_name=f"{type(self).__name__}.description",
+        )
+        validate_types.ensure_sequence(
+            param=self.cmd_groups,
+            param_name=f"{type(self).__name__}.cmd_groups",
+            valid_seq_types=validate_types.RuntimeTypes.Sequences.ListLike,
+            valid_elem_types=CommandGroup,
+        )
         built_in_flags_by_param_name = {
             _built_in_flag.param_name: _built_in_flag
             for _built_in_flag in _BUILT_IN_FLAGS

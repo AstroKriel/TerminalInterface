@@ -18,6 +18,7 @@ import unittest
 from collections.abc import Callable
 from enum import Enum
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 ## local
@@ -316,6 +317,40 @@ class TestArgument_InputValueType(unittest.TestCase):
 
 
 class TestCommandDefinitions_Checks(unittest.TestCase):
+
+    def test_cmd_args_must_be_a_list_of_arguments(
+        self,
+    ) -> None:
+        for bad_args in ("output", ["output"], None):
+            untyped_args: Any = bad_args
+            with self.subTest(bad_args=bad_args), self.assertRaisesRegex(TypeError, r"`Command\.args"):
+                manage_cli.Command(
+                    name="go",
+                    description="go",
+                    fn=_do_nothing,
+                    args=untyped_args,
+                )
+
+    def test_cmd_fn_must_be_callable(
+        self,
+    ) -> None:
+        bad_fn: Any = "go"
+        with self.assertRaisesRegex(TypeError, r"`Command\.fn` must be callable; got `str`\."):
+            _make_go_cmd(bad_fn)
+
+    def test_groups_hold_cmds_and_tools_hold_groups(
+        self,
+    ) -> None:
+        go_cmd = _make_go_cmd(_do_nothing)
+        cmd_in_place_of_group: Any = [go_cmd]
+        with self.assertRaisesRegex(TypeError, r"`CommandLineTool\.cmd_groups"):
+            _make_command_line_tool(cmd_groups=cmd_in_place_of_group)
+        group_in_place_of_cmd: Any = [_make_cmd_group(go_cmd)]
+        with self.assertRaisesRegex(TypeError, r"`CommandGroup\.cmds"):
+            manage_cli.CommandGroup(
+                title="Commands",
+                cmds=group_in_place_of_cmd,
+            )
 
     def test_cmd_args_need_unique_param_names(
         self,

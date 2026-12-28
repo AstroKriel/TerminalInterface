@@ -18,6 +18,9 @@ from typing import (
     TypeAlias,
 )
 
+## personal
+from heimdall import validate_types
+
 ##
 ## === INPUT VALUE TYPES
 ## what kind of value the user types for an arg; a tool adds its own by subclassing `InputValueTypes`.
@@ -37,6 +40,12 @@ class InputValueType:
     def __post_init__(
         self,
     ) -> None:
+        validate_types.ensure_string(
+            param=self.placeholder_name,
+            param_name=f"{type(self).__name__}.placeholder_name",
+        )
+        if not callable(self.convert_fn):
+            raise TypeError(f"`{type(self).__name__}.convert_fn` must be callable; got `{type(self.convert_fn).__name__}`.")
         placeholder_name_is_valid = re.fullmatch(r"[A-Za-z0-9_-]+", self.placeholder_name) is not None
         if not placeholder_name_is_valid:
             raise ValueError(
@@ -149,7 +158,10 @@ class Argument:
     def __post_init__(
         self,
     ) -> None:
-        return None
+        validate_types.ensure_string(
+            param=self.description,
+            param_name=f"{type(self).__name__}.description",
+        )
 
     def add_to_arg_parser(
         self,
@@ -173,6 +185,16 @@ class _ArgumentWithInputValue(Argument):
         self,
     ) -> None:
         super().__post_init__()
+        validate_types.ensure_type(
+            param=self.input_value_type,
+            param_name=f"{type(self).__name__}.input_value_type",
+            valid_types=InputValueType,
+        )
+        validate_types.ensure_type(
+            param=self.allowed_num_input_values,
+            param_name=f"{type(self).__name__}.allowed_num_input_values",
+            valid_types=AllowedNumInputValues,
+        )
         if self.input_value_type is InputValueTypes.YES_OR_NO:
             raise ValueError(
                 f"{type(self).__name__}: `input_value_type` must not be `YES_OR_NO`, which is for prompts; a yes or no choice on the command line is a `FlagArgument`.",
@@ -204,6 +226,15 @@ class _ArgumentWithNames(Argument):
         self,
     ) -> None:
         super().__post_init__()
+        validate_types.ensure_string(
+            param=self.long_arg_name,
+            param_name=f"{type(self).__name__}.long_arg_name",
+        )
+        validate_types.ensure_string(
+            param=self.short_arg_name,
+            param_name=f"{type(self).__name__}.short_arg_name",
+            allow_none=True,
+        )
         long_arg_name_is_valid = re.fullmatch(r"[a-z][a-z0-9-]*", self.long_arg_name) is not None
         if not long_arg_name_is_valid:
             raise ValueError(
@@ -249,6 +280,10 @@ class PositionalArgument(_ArgumentWithInputValue):
         self,
     ) -> None:
         super().__post_init__()
+        validate_types.ensure_string(
+            param=self.param_name,
+            param_name=f"{type(self).__name__}.param_name",
+        )
         param_name_is_valid = re.fullmatch(r"[a-z][a-z0-9_]*", self.param_name) is not None
         if not param_name_is_valid:
             raise ValueError(
@@ -281,6 +316,10 @@ class NamedArgument(_ArgumentWithNames, _ArgumentWithInputValue):
         self,
     ) -> None:
         super().__post_init__()
+        validate_types.ensure_bool(
+            param=self.is_required,
+            param_name=f"{type(self).__name__}.is_required",
+        )
         if self.is_required and (self.default_value is not None):
             raise ValueError(
                 f"{type(self).__name__}: `default_value` for `{self.long_arg_name}` must be `None` when `is_required` is `True`, since a required argument never falls back; got `{self.default_value}`.",
