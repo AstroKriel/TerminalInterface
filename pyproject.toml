@@ -6,8 +6,13 @@ readme = "README.md"
 authors = [{ name = "Neco Kriel", email = "necokriel@gmail.com" }]
 requires-python = ">=3.11"
 dependencies = [
+    "heimdall",
     "rich>=13.0",
 ]
+
+## heimdall is pinned to a commit until its first tagged release
+[tool.uv.sources]
+heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "68c0ead12ef13a93c3d694cc50b9f5a1d51d98b1" }
 
 [build-system]
 requires = ["hatchling"]
