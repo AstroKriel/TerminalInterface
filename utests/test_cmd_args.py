@@ -9,6 +9,7 @@ import argparse
 import datetime
 import unittest
 from pathlib import Path
+from typing import Any
 
 ## local
 from huginn import cmd_args
@@ -276,6 +277,39 @@ class TestArgument_Checks(unittest.TestCase):
             str(error_context.exception),
             "NamedArgument: `default_value` for `output` must be `None` when `is_required` is `True`, since a required argument never falls back; got `.`.",
         )
+
+    def test_fields_of_the_wrong_type_are_rejected(
+        self,
+    ) -> None:
+        valid_params = {
+            "long_arg_name": "output",
+            "description": "folder to write to",
+            "input_value_type": cmd_args.InputValueTypes.DIR,
+        }
+        for field_name, bad_value in (
+            ("description", None),
+            ("long_arg_name", 1),
+            ("short_arg_name", 1),
+            ("input_value_type", Path),
+            ("allowed_num_input_values", "*"),
+            ("is_required", "yes"),
+        ):
+            bad_params: dict[str, Any] = {**valid_params, field_name: bad_value}
+            with self.subTest(field_name=field_name), self.assertRaisesRegex(
+                    TypeError,
+                    rf"`NamedArgument\.{field_name}`",
+            ):
+                cmd_args.NamedArgument(**bad_params)
+
+    def test_convert_fn_must_be_callable(
+        self,
+    ) -> None:
+        bad_convert_fn: Any = "int"
+        with self.assertRaisesRegex(TypeError, r"`InputValueType\.convert_fn` must be callable; got `str`\."):
+            cmd_args.InputValueType(
+                placeholder_name="number",
+                convert_fn=bad_convert_fn,
+            )
 
 
 ##
