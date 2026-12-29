@@ -12,7 +12,7 @@ dependencies = [
 
 ## heimdall is pinned to a commit until its first tagged release
 [tool.uv.sources]
-heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "68c0ead12ef13a93c3d694cc50b9f5a1d51d98b1" }
+heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "553f03dc08bbb5e8e8f914a5f425af9ccb4061cd" }
 
 [build-system]
 requires = ["hatchling"]
