@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 
 [[package]]
@@ -14,7 +14,7 @@ wheels = [
 [[package]]
 name = "heimdall"
 version = "0.1.0"
-source = { git = "https://github.com/AstroKriel/TypeValidator.git?rev=553f03dc08bbb5e8e8f914a5f425af9ccb4061cd#553f03dc08bbb5e8e8f914a5f425af9ccb4061cd" }
+source = { git = "https://github.com/AstroKriel/TypeValidator.git?rev=0529890c8a3e9e11bc2d26561adabb5c88d61e9d#0529890c8a3e9e11bc2d26561adabb5c88d61e9d" }
 
 [[package]]
 name = "huginn"
@@ -32,7 +32,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "heimdall", git = "https://github.com/AstroKriel/TypeValidator.git?rev=553f03dc08bbb5e8e8f914a5f425af9ccb4061cd" },
+    { name = "heimdall", git = "https://github.com/AstroKriel/TypeValidator.git?rev=0529890c8a3e9e11bc2d26561adabb5c88d61e9d" },
     { name = "rich", specifier = ">=13.0" },
 ]
 
