@@ -10,7 +10,6 @@ dependencies = [
     "rich>=13.0",
 ]
 
-## heimdall is pinned to a commit until its first tagged release
 [tool.uv.sources]
 heimdall = { git = "https://github.com/AstroKriel/TypeValidator.git", rev = "0529890c8a3e9e11bc2d26561adabb5c88d61e9d" }
 
