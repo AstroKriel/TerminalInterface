@@ -139,12 +139,7 @@ class TestCommand_ArgumentMapping(unittest.TestCase):
             fn=record_args,
             args=args,
         )
-        cmd.call(
-            parsed_args=argparse.Namespace(
-                dry_run=False,
-                **parsed_values,
-            ),
-        )
+        cmd.call(parsed_args=argparse.Namespace(dry_run=False, **parsed_values))
         return received
 
     def test_positional_arg_is_passed_by_name(
@@ -237,10 +232,7 @@ class TestCommand_ArgumentMapping(unittest.TestCase):
             input_value_type=cmd_args.InputValueTypes.TEXT,
             allowed_num_input_values=cmd_args.AllowedNumInputValues.ONE_OR_MORE,
         )
-        go_cmd = _make_go_cmd(
-            record_paths,
-            args=[paths_arg],
-        )
+        go_cmd = _make_go_cmd(record_paths, args=[paths_arg])
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(go_cmd)])
         manage_cli.run_cli(
             command_line_tool=command_line_tool,
@@ -274,10 +266,7 @@ class TestArgument_InputValueType(unittest.TestCase):
             description="only posts after this date",
             input_value_type=cmd_args.InputValueTypes.DATE,
         )
-        go_cmd = _make_go_cmd(
-            record_date,
-            args=[since_date_arg],
-        )
+        go_cmd = _make_go_cmd(record_date, args=[since_date_arg])
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(go_cmd)])
         manage_cli.run_cli(
             command_line_tool=command_line_tool,
@@ -301,10 +290,7 @@ class TestArgument_InputValueType(unittest.TestCase):
             description="only posts after this date",
             input_value_type=cmd_args.InputValueTypes.DATE,
         )
-        go_cmd = _make_go_cmd(
-            record_date,
-            args=[since_date_arg],
-        )
+        go_cmd = _make_go_cmd(record_date, args=[since_date_arg])
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(go_cmd)])
         stderr_buffer = io.StringIO()
         with contextlib.redirect_stderr(stderr_buffer), self.assertRaises(SystemExit) as exit_context:
@@ -426,12 +412,7 @@ class TestTypedNames_ShortName(unittest.TestCase):
         )
         command_line_tool = _make_command_line_tool(
             cmd_groups=[
-                _make_cmd_group(
-                    _make_go_cmd(
-                        record_output,
-                        args=[output_arg],
-                    ),
-                ),
+                _make_cmd_group(_make_go_cmd(record_output, args=[output_arg])),
             ],
         )
         for argv in [["go", "-o", "notes"], ["go", "--output", "notes"]]:
@@ -486,10 +467,7 @@ class TestRunCli_Dispatch(unittest.TestCase):
             long_arg_name="allow-dirty",
             description="skip the check",
         )
-        go_cmd = _make_go_cmd(
-            record_allow_dirty,
-            args=[allow_dirty_flag],
-        )
+        go_cmd = _make_go_cmd(record_allow_dirty, args=[allow_dirty_flag])
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(go_cmd)])
         manage_cli.run_cli(
             command_line_tool=command_line_tool,
@@ -550,10 +528,7 @@ class TestRunCli_Dispatch(unittest.TestCase):
             description="text to use",
             input_value_type=cmd_args.InputValueTypes.TEXT,
         )
-        go_cmd = _make_go_cmd(
-            take_message,
-            args=[message_arg],
-        )
+        go_cmd = _make_go_cmd(take_message, args=[message_arg])
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(go_cmd)])
         argv = ["go", "fix [bold] and [/x]"]
         with mock.patch.object(sys, "argv", ["tool", *argv]), contextlib.redirect_stderr(io.StringIO()):

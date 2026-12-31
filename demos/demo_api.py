@@ -35,10 +35,7 @@ def main() -> None:
     manage_log.set_log_file_path(log_file_path=None)
     manage_log.log_task("start of a task")
     manage_log.log_note("note about the work")
-    manage_log.ask(
-        "question for the user?",
-        input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
-    )
+    manage_log.ask("question for the user?", input_value_type=cmd_args.InputValueTypes.YES_OR_NO)
     manage_log.log_task(
         "actions: a query reads and runs even in a dry run; a run makes a change, by a command or a function",
         prepend_empty_line=True,
@@ -62,15 +59,9 @@ def main() -> None:
     manage_shell.run_cmd_and_show_output(cmd_parts=["rm", "-r", demo_dir])
     _manage_output.set_built_in_params(_manage_output.BuiltInParams(dry_run=False))
     manage_shell.run_cmd_and_show_output(cmd_parts=["rm", "-r", demo_dir])
-    manage_log.log_task(
-        "outcomes: one per status, then items and a return",
-        prepend_empty_line=True,
-    )
+    manage_log.log_task("outcomes: one per status, then items and a return", prepend_empty_line=True)
     for outcome_status in manage_log.OutcomeStatus:
-        manage_log.log_outcome(
-            outcome_status.value.description,
-            status=outcome_status,
-        )
+        manage_log.log_outcome(outcome_status.value.description, status=outcome_status)
     manage_log.log_outcome(
         "outcome with items",
         status=manage_log.OutcomeStatus.SUCCESS,

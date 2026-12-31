@@ -297,10 +297,9 @@ class TestArgument_Checks(unittest.TestCase):
             ("is_required", "yes"),
         ):
             bad_params: dict[str, Any] = {**valid_params, field_name: bad_value}
-            with self.subTest(field_name=field_name), self.assertRaisesRegex(
-                TypeError,
-                rf"`NamedArgument\.{field_name}`",
-            ):
+            with self.subTest(
+                field_name=field_name,
+            ), self.assertRaisesRegex(TypeError, rf"`NamedArgument\.{field_name}`"):
                 cmd_args.NamedArgument(**bad_params)
 
     def test_convert_fn_must_be_callable(

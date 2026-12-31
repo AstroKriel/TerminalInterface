@@ -115,10 +115,7 @@ def log_note(
     before it, for a section that starts with a note, e.g. a prompt that begins each round of a loop.
     """
     msg_rendered = _message_styles.NOTE_STYLE.render(text=text)
-    _manage_output.route_msg(
-        msg_rendered,
-        prepend_empty_line=prepend_empty_line,
-    )
+    _manage_output.route_msg(msg_rendered, prepend_empty_line=prepend_empty_line)
     if items is not None:
         _render_and_route_items(items)
 
@@ -130,10 +127,7 @@ def log_task(
 ) -> None:
     """Announce a task that is starting; `prepend_empty_line` puts an empty line before it, to start a new section."""
     msg_rendered = _message_styles.TASK_STYLE.render(text=text)
-    _manage_output.route_msg(
-        msg_rendered,
-        prepend_empty_line=prepend_empty_line,
-    )
+    _manage_output.route_msg(msg_rendered, prepend_empty_line=prepend_empty_line)
     _manage_output.record_task_start()
 
 
@@ -167,10 +161,7 @@ def log_return(
 ) -> None:
     """Hand back what the tool returns: plain text on stdout, with no symbol, colour, or wrapping."""
     msg_rendered = _message_styles.RETURN_STYLE.render(text=text)
-    _manage_output.route_msg(
-        msg_rendered,
-        is_return=True,
-    )
+    _manage_output.route_msg(msg_rendered, is_return=True)
 
 
 def exit_with_error(
@@ -198,10 +189,7 @@ def report_failure(
     """
     if raise_error:
         raise exception_type(text)
-    log_outcome(
-        text,
-        status=OutcomeStatus.FAILURE,
-    )
+    log_outcome(text, status=OutcomeStatus.FAILURE)
 
 
 def _report_uncaught_exception(
@@ -223,13 +211,7 @@ def _report_uncaught_exception(
         message_style=OutcomeStatus.ERROR.value,
         text=error_text,
     )
-    traceback_text = "".join(
-        traceback.format_exception(
-            exception_type,
-            exception,
-            exception_traceback,
-        ),
-    )
+    traceback_text = "".join(traceback.format_exception(exception_type, exception, exception_traceback))
     traceback_indented = "".join(
         f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines()
     )
