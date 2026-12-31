@@ -632,9 +632,7 @@ class TestQueryCmdAndCaptureOutcome_Outcome(unittest.TestCase):
         self,
     ) -> None:
         with contextlib.redirect_stderr(io.StringIO()):
-            cmd_outcome = manage_shell.query_cmd_and_capture_outcome(
-                cmd_parts=["huginn-no-such-program"],
-            )
+            cmd_outcome = manage_shell.query_cmd_and_capture_outcome(cmd_parts=["huginn-no-such-program"])
         self.assertEqual(cmd_outcome.exit_code, 127)
         self.assertEqual(cmd_outcome.stderr, "command not found: `huginn-no-such-program`.")
 

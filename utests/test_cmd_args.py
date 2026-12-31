@@ -252,7 +252,8 @@ class TestArgument_Checks(unittest.TestCase):
             self.assertEqual(output_arg.arg_names, [f"-{good_short_arg_name}", "--output"])
         for bad_short_arg_name in ["-o", "outp", "o1", ""]:
             with self.subTest(
-                    bad_short_arg_name=bad_short_arg_name, ), self.assertRaises(ValueError) as error_context:
+                bad_short_arg_name=bad_short_arg_name,
+            ), self.assertRaises(ValueError) as error_context:
                 cmd_args.FlagArgument(
                     long_arg_name="force",
                     short_arg_name=bad_short_arg_name,
@@ -297,8 +298,8 @@ class TestArgument_Checks(unittest.TestCase):
         ):
             bad_params: dict[str, Any] = {**valid_params, field_name: bad_value}
             with self.subTest(field_name=field_name), self.assertRaisesRegex(
-                    TypeError,
-                    rf"`NamedArgument\.{field_name}`",
+                TypeError,
+                rf"`NamedArgument\.{field_name}`",
             ):
                 cmd_args.NamedArgument(**bad_params)
 

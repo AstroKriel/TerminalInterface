@@ -116,9 +116,7 @@ def _write_action(
         )
     else:
         message_style = action.value
-    msg_rendered = message_style.render(
-        text=text,
-    )
+    msg_rendered = message_style.render(text=text)
     _manage_output.route_msg(
         msg_rendered,
         is_action=not is_skipped,

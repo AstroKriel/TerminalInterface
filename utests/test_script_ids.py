@@ -119,8 +119,8 @@ class TestRunningScriptIdentity_Kinds(unittest.TestCase):
             ),
         ]
         with mock.patch(
-                "importlib.metadata.entry_points",
-                return_value=entry_points,
+            "importlib.metadata.entry_points",
+            return_value=entry_points,
         ), self.assertRaises(ValueError):
             self._get_identity(
                 main_module=_make_main_module(module_file="/venv/bin/ww-tool"),

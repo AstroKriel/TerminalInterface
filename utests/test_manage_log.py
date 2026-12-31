@@ -78,9 +78,7 @@ class TestLogFunctions_Output(unittest.TestCase):
         self,
     ) -> None:
         for outcome_status in manage_log.OutcomeStatus:
-            _, stderr_text = self._capture(
-                lambda: manage_log.log_outcome("it ended", status=outcome_status),
-            )
+            _, stderr_text = self._capture(lambda: manage_log.log_outcome("it ended", status=outcome_status))
             self.assertTrue(stderr_text.startswith(f"↪ {outcome_status.value.label}: "))
             self.assertTrue(stderr_text.endswith(" it ended\n"))
 
@@ -376,9 +374,9 @@ class TestAsk_Answers(unittest.TestCase):
     ) -> None:
         stderr_buffer = io.StringIO()
         with (
-                mock.patch("builtins.input", side_effect=EOFError),
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(SystemExit) as exit_context,
+            mock.patch("builtins.input", side_effect=EOFError),
+            contextlib.redirect_stderr(stderr_buffer),
+            self.assertRaises(SystemExit) as exit_context,
         ):
             manage_log.ask(
                 "save it again?",

@@ -166,9 +166,7 @@ def log_return(
     text: str,
 ) -> None:
     """Hand back what the tool returns: plain text on stdout, with no symbol, colour, or wrapping."""
-    msg_rendered = _message_styles.RETURN_STYLE.render(
-        text=text,
-    )
+    msg_rendered = _message_styles.RETURN_STYLE.render(text=text)
     _manage_output.route_msg(
         msg_rendered,
         is_return=True,
