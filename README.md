@@ -35,6 +35,14 @@ notes.txt
 
 To turn functions like this into a command line tool, describe them with `manage_cli.CommandLineTool` and hand it to `manage_cli.run_cli`.
 
+### Completing with Tab
+
+Every `huginn` tool can complete its commands and arguments when Tab is pressed, through [argcomplete](https://github.com/kislyuk/argcomplete), which is installed with `huginn`. The shell has to be told about each tool once, with this line in `~/.zshrc`, after `compinit`, or in `~/.bashrc`:
+
+```bash
+eval "$("$(dirname "$(readlink -f "$(command -v <tool>)")")/register-python-argcomplete" <tool>)"
+```
+
 ## Built with huginn
 
 A whole workflow can be built around `huginn`. [GitHelpers](https://github.com/AstroKriel/GitHelpers) does this for everyday git work, turning each git chore into one command. Here is the output `huginn` produces for its `push` command:

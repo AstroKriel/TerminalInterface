@@ -13,9 +13,11 @@ import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import final
+from typing import Any, final
 
 ## third-party
+import argcomplete
+
 from rich.console import Console as rich_Console
 
 ## personal
@@ -366,6 +368,22 @@ class _CommandLineToolHelp:
 ##
 
 
+@final
+class _CommandArgumentParser(argparse.ArgumentParser):
+    """The arg parser of one cmd; reports input it does not know with the usage of the cmd, where argparse would show that of the tool."""
+
+    def parse_known_args(  # pyright: ignore[reportIncompatibleMethodOverride]
+        self,
+        args: Sequence[str] | None = None,
+        namespace: Any = None,
+    ) -> tuple[Any, list[str]]:
+        parsed_args, unknown_args = super().parse_known_args(args, namespace)
+        unknown_args_are_present = len(unknown_args) > 0
+        if unknown_args_are_present:
+            self.error(f"unrecognized arguments: {' '.join(unknown_args)}")
+        return parsed_args, unknown_args
+
+
 def _build_arg_parser(
     command_line_tool: CommandLineTool,
 ) -> argparse.ArgumentParser:
@@ -381,6 +399,7 @@ def _build_arg_parser(
         dest="cmd",
         required=False,
         metavar="<command>",
+        parser_class=_CommandArgumentParser,
     )
     for cmd in command_line_tool.all_cmds:
         ## `help` is the line in the tool's cmd list; `description` heads the cmd's own `--help`
@@ -409,10 +428,19 @@ def run_cli(
     command_line_tool: CommandLineTool,
     argv: Sequence[str] | None = None,
 ) -> None:
-    """Parse argv (default: `sys.argv`), build the built-in params, set up output for the run, and run one cmd."""
+    """
+    Parse argv (default: `sys.argv`), build the built-in params, set up output for the run, and run one cmd.
+
+    When the shell asks what can come next, after a press of Tab, this answers with the cmds and arguments, and exits.
+    """
     if argv is None:
         argv = sys.argv[1:]
-    parsed_args = _build_arg_parser(command_line_tool).parse_args(argv)
+    arg_parser = _build_arg_parser(command_line_tool)
+    argcomplete.autocomplete(
+        arg_parser,
+        always_complete_options=False,
+    )
+    parsed_args = arg_parser.parse_args(argv)
     if parsed_args.help:
         command_line_tool_help = _CommandLineToolHelp(command_line_tool)
         command_line_tool_help.print_help()

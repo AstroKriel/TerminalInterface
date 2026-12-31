@@ -106,6 +106,30 @@ def _make_command_line_tool(
     )
 
 
+## a tool of its own process, because answering a press of Tab ends the process
+_COMPLETED_TOOL_SCRIPT = """
+from huginn import cmd_args, manage_cli
+
+def make_named_arg(name):
+    return cmd_args.NamedArgument(long_arg_name=name, description=name, input_value_type=cmd_args.InputValueTypes.TEXT)
+
+manage_cli.run_cli(
+    command_line_tool=manage_cli.CommandLineTool(
+        name="tool",
+        description="a tool",
+        cmd_groups=[
+            manage_cli.CommandGroup(
+                title="Commands",
+                cmds=[
+                    manage_cli.Command(name="find-text", description="find", fn=print, args=[make_named_arg("text"), make_named_arg("path")]),
+                    manage_cli.Command(name="show-files", description="show", fn=lambda: print("the cmd ran")),
+                ],
+            ),
+        ],
+    ),
+)
+"""
+
 ##
 ## === TEST SUITE
 ##
@@ -890,6 +914,88 @@ class TestHelp_Output(unittest.TestCase):
         help_text = _get_help(command_line_tool)
         self.assertIn("Syncing with the remote", help_text)
         self.assertNotIn("GroupTitle", help_text)
+
+
+class TestCompletion_Suggestions(unittest.TestCase):
+
+    def _get_suggestions(
+        self,
+        typed_text: str,
+    ) -> list[str]:
+        """What a press of Tab after `typed_text` offers, asked of a new process as the shell asks it."""
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            suggestions_path = Path(temporary_dir) / "suggestions.txt"
+            subprocess.run(
+                [sys.executable, "-c", _COMPLETED_TOOL_SCRIPT],
+                check=False,
+                capture_output=True,
+                env={
+                    **os.environ,
+                    "_ARGCOMPLETE": "1",
+                    "_ARGCOMPLETE_IFS": "\n",
+                    "_ARGCOMPLETE_STDOUT_FILENAME": str(suggestions_path),
+                    "COMP_LINE": typed_text,
+                    "COMP_POINT": str(len(typed_text)),
+                },
+            )
+            return [_suggestion.strip() for _suggestion in suggestions_path.read_text().splitlines()]
+
+    def test_cmds_are_offered_without_the_flags(
+        self,
+    ) -> None:
+        self.assertEqual(self._get_suggestions("tool "), ["find-text", "show-files"])
+
+    def test_the_start_of_a_cmd_narrows_the_cmds(
+        self,
+    ) -> None:
+        self.assertEqual(self._get_suggestions("tool f"), ["find-text"])
+
+    def test_arg_names_are_offered_after_dashes(
+        self,
+    ) -> None:
+        suggestions = self._get_suggestions("tool find-text --")
+        self.assertIn("--text", suggestions)
+        self.assertIn("--path", suggestions)
+
+    def test_a_cmd_is_not_run(
+        self,
+    ) -> None:
+        self.assertNotIn("the cmd ran", self._get_suggestions("tool show-files "))
+
+
+class TestUsageErrors_UnknownInput(unittest.TestCase):
+
+    def _get_error(
+        self,
+        *typed_args: str,
+    ) -> str:
+        find_cmd = manage_cli.Command(
+            name="find",
+            description="find a text",
+            fn=_do_nothing,
+            args=[
+                cmd_args.NamedArgument(
+                    long_arg_name="text",
+                    description="the text",
+                    input_value_type=cmd_args.InputValueTypes.TEXT,
+                ),
+            ],
+        )
+        stderr_buffer = io.StringIO()
+        with contextlib.redirect_stderr(stderr_buffer), self.assertRaises(SystemExit) as exit_context:
+            manage_cli.run_cli(
+                command_line_tool=_make_command_line_tool(cmd_groups=[_make_cmd_group(find_cmd)]),
+                argv=["find", *typed_args],
+            )
+        self.assertEqual(exit_context.exception.code, 2)
+        return stderr_buffer.getvalue()
+
+    def test_a_value_without_its_name_shows_the_usage_of_the_cmd(
+        self,
+    ) -> None:
+        error_text = self._get_error("shock")
+        self.assertIn("usage: tool find [-h] [--text <text>]", error_text)
+        self.assertIn("unrecognized arguments: shock", error_text)
 
 
 ##
