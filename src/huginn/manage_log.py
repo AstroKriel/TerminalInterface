@@ -10,6 +10,7 @@ import datetime
 import os
 import sys
 import traceback
+
 from collections.abc import Mapping
 from pathlib import Path
 from types import TracebackType
@@ -165,9 +166,7 @@ def log_return(
     text: str,
 ) -> None:
     """Hand back what the tool returns: plain text on stdout, with no symbol, colour, or wrapping."""
-    msg_rendered = _message_styles.RETURN_STYLE.render(
-        text=text,
-    )
+    msg_rendered = _message_styles.RETURN_STYLE.render(text=text)
     _manage_output.route_msg(
         msg_rendered,
         is_return=True,
@@ -231,7 +230,9 @@ def _report_uncaught_exception(
             exception_traceback,
         ),
     )
-    traceback_indented = "".join(f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines())
+    traceback_indented = "".join(
+        f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines()
+    )
     _manage_output.append_to_log_file(_manage_output.escape_markup(traceback_indented))
     sys.stderr.write(traceback_text)
 

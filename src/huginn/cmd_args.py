@@ -8,6 +8,7 @@
 import argparse
 import datetime
 import re
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum, auto
@@ -45,7 +46,9 @@ class InputValueType:
             param_name=f"{type(self).__name__}.placeholder_name",
         )
         if not callable(self.convert_fn):
-            raise TypeError(f"`{type(self).__name__}.convert_fn` must be callable; got `{type(self.convert_fn).__name__}`.")
+            raise TypeError(
+                f"`{type(self).__name__}.convert_fn` must be callable; got `{type(self.convert_fn).__name__}`.",
+            )
         placeholder_name_is_valid = re.fullmatch(r"[A-Za-z0-9_-]+", self.placeholder_name) is not None
         if not placeholder_name_is_valid:
             raise ValueError(

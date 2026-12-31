@@ -22,6 +22,7 @@ touched.
 
 ## stdlib
 import datetime
+
 from pathlib import Path
 
 ## local
@@ -70,8 +71,8 @@ def _list_backup_names() -> list[str]:
 def create() -> None:
     manage_log.log_task("creating the notes file")
     if _path_exists(
-            path=NOTES_FILE_PATH,
-            test_flag="-f",
+        path=NOTES_FILE_PATH,
+        test_flag="-f",
     ):
         manage_log.log_outcome(
             "the notes file already exists",
@@ -91,8 +92,8 @@ def create() -> None:
 def show_status() -> None:
     manage_log.log_task("checking the notes file and its backups")
     if _path_exists(
-            path=NOTES_FILE_PATH,
-            test_flag="-f",
+        path=NOTES_FILE_PATH,
+        test_flag="-f",
     ):
         notes_file_state = "exists"
     else:
@@ -116,8 +117,8 @@ def show_status() -> None:
 def backup() -> None:
     manage_log.log_task("backing up the notes file")
     if not _path_exists(
-            path=NOTES_FILE_PATH,
-            test_flag="-f",
+        path=NOTES_FILE_PATH,
+        test_flag="-f",
     ):
         manage_log.log_outcome(
             "there is no notes file to back up; run `demo_tool.py create` first",
@@ -176,8 +177,8 @@ def prune(
 def remove() -> None:
     manage_log.log_task("removing the notes file and its backups")
     if not _path_exists(
-            path=DEMO_DIR,
-            test_flag="-d",
+        path=DEMO_DIR,
+        test_flag="-d",
     ):
         manage_log.log_outcome(
             "there is nothing to remove",

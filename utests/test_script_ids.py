@@ -10,6 +10,7 @@ import importlib.metadata
 import tempfile
 import types
 import unittest
+
 from pathlib import Path
 from unittest import mock
 
@@ -81,7 +82,10 @@ class TestRunningScriptIdentity_Kinds(unittest.TestCase):
         )
         script_identity = self._get_identity(main_module=_make_main_module(module_spec=module_spec))
         self.assertEqual(script_identity.script_id, "ww_package._scripts.plot_slices")
-        self.assertEqual(script_identity.script_file_path, Path("/repo/src/ww_package/_scripts/plot_slices.py"))
+        self.assertEqual(
+            script_identity.script_file_path,
+            Path("/repo/src/ww_package/_scripts/plot_slices.py"),
+        )
 
     def test_installed_cmd_is_the_module_path_of_its_entry_point(
         self,
@@ -103,10 +107,21 @@ class TestRunningScriptIdentity_Kinds(unittest.TestCase):
         self,
     ) -> None:
         entry_points = [
-            importlib.metadata.EntryPoint(name="ww-tool", value="json.decoder:main", group="console_scripts"),
-            importlib.metadata.EntryPoint(name="ww-tool", value="json.encoder:main", group="console_scripts"),
+            importlib.metadata.EntryPoint(
+                name="ww-tool",
+                value="json.decoder:main",
+                group="console_scripts",
+            ),
+            importlib.metadata.EntryPoint(
+                name="ww-tool",
+                value="json.encoder:main",
+                group="console_scripts",
+            ),
         ]
-        with mock.patch("importlib.metadata.entry_points", return_value=entry_points), self.assertRaises(ValueError):
+        with mock.patch(
+            "importlib.metadata.entry_points",
+            return_value=entry_points,
+        ), self.assertRaises(ValueError):
             self._get_identity(
                 main_module=_make_main_module(module_file="/venv/bin/ww-tool"),
                 script_path="/venv/bin/ww-tool",

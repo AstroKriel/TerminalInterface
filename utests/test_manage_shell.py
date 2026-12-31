@@ -12,6 +12,7 @@ import signal
 import subprocess
 import tempfile
 import unittest
+
 from pathlib import Path
 from unittest import mock
 
@@ -631,9 +632,7 @@ class TestQueryCmdAndCaptureOutcome_Outcome(unittest.TestCase):
         self,
     ) -> None:
         with contextlib.redirect_stderr(io.StringIO()):
-            cmd_outcome = manage_shell.query_cmd_and_capture_outcome(
-                cmd_parts=["huginn-no-such-program"],
-            )
+            cmd_outcome = manage_shell.query_cmd_and_capture_outcome(cmd_parts=["huginn-no-such-program"])
         self.assertEqual(cmd_outcome.exit_code, 127)
         self.assertEqual(cmd_outcome.stderr, "command not found: `huginn-no-such-program`.")
 
@@ -735,7 +734,10 @@ class TestRunners_Timeout(unittest.TestCase):
         self,
     ) -> None:
         with mock.patch("subprocess.run") as mock_run, contextlib.redirect_stderr(io.StringIO()):
-            mock_run.return_value = mock.MagicMock(returncode=0, stdout="")
+            mock_run.return_value = mock.MagicMock(
+                returncode=0,
+                stdout="",
+            )
             manage_shell.run_cmd_and_show_output(cmd_parts=["true"])
             manage_shell.query_cmd_and_capture_output(cmd_parts=["true"])
         for call in mock_run.call_args_list:

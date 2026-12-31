@@ -10,6 +10,7 @@ import dataclasses
 import datetime
 import shlex
 import sys
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Self
@@ -215,9 +216,7 @@ def append_to_log_file(
         with open(log_file_path, "a") as log_stream:
             log_stream.write(msg_for_log_file)
     except OSError as os_error:
-        raise LogFileError(
-            f"cannot write the log file `{log_file_path}`: {os_error.strerror}.",
-        ) from os_error
+        raise LogFileError(f"cannot write the log file `{log_file_path}`: {os_error.strerror}.") from os_error
     _active_state.invoked_cmd_was_written_to_log_file = True
 
 

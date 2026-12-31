@@ -9,6 +9,7 @@ import argparse
 import shlex
 import subprocess
 import sys
+
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
@@ -341,9 +342,7 @@ class _CommandLineToolHelp:
                     message_group_name = message_group.title
                 else:
                     message_group_name = ""
-                label_padding = self._get_spaces(
-                    self.message_group_col_width - len(message_group_name),
-                )
+                label_padding = self._get_spaces(self.message_group_col_width - len(message_group_name))
                 group_name_prefix = f"{message_group_name}{label_padding}"
                 self._print_line(
                     label=self._get_style_label(message_style),

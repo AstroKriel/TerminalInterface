@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -77,9 +78,7 @@ class TestLogFunctions_Output(unittest.TestCase):
         self,
     ) -> None:
         for outcome_status in manage_log.OutcomeStatus:
-            _, stderr_text = self._capture(
-                lambda: manage_log.log_outcome("it ended", status=outcome_status),
-            )
+            _, stderr_text = self._capture(lambda: manage_log.log_outcome("it ended", status=outcome_status))
             self.assertTrue(stderr_text.startswith(f"↪ {outcome_status.value.label}: "))
             self.assertTrue(stderr_text.endswith(" it ended\n"))
 
@@ -375,9 +374,9 @@ class TestAsk_Answers(unittest.TestCase):
     ) -> None:
         stderr_buffer = io.StringIO()
         with (
-                mock.patch("builtins.input", side_effect=EOFError),
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(SystemExit) as exit_context,
+            mock.patch("builtins.input", side_effect=EOFError),
+            contextlib.redirect_stderr(stderr_buffer),
+            self.assertRaises(SystemExit) as exit_context,
         ):
             manage_log.ask(
                 "save it again?",
@@ -446,7 +445,10 @@ class TestScriptLogFilePath_Layout(unittest.TestCase):
         log_file_path = manage_log.set_script_log_file_path(output_dir=self.output_dir)
         script_logs_dir = self.output_dir / "logs" / "ww_package._scripts.plot_slices"
         self.assertEqual(log_file_path.parent, script_logs_dir)
-        self.assertRegex(log_file_path.name, rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}-\d{{2}}_{os.getpid()}\.log$")
+        self.assertRegex(
+            log_file_path.name,
+            rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}-\d{{2}}_{os.getpid()}\.log$",
+        )
 
     def test_run_starts_with_the_cmd_then_the_header_items(
         self,

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
 from collections.abc import Callable
 from enum import Enum
 from pathlib import Path
@@ -617,9 +618,9 @@ class TestRunCli_Dispatch(unittest.TestCase):
         command_line_tool = _make_command_line_tool(cmd_groups=[_make_cmd_group(_make_go_cmd(record_run))])
         stderr_buffer = io.StringIO()
         with (
-                mock.patch.object(_manage_output._active_state, "log_file_path_is_set", False),
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(SystemExit) as exit_context,
+            mock.patch.object(_manage_output._active_state, "log_file_path_is_set", False),
+            contextlib.redirect_stderr(stderr_buffer),
+            self.assertRaises(SystemExit) as exit_context,
         ):
             manage_cli.run_cli(
                 command_line_tool=command_line_tool,
@@ -760,9 +761,9 @@ class TestHelp_Output(unittest.TestCase):
         stdout_buffer = io.StringIO()
         stderr_buffer = io.StringIO()
         with (
-                contextlib.redirect_stdout(stdout_buffer),
-                contextlib.redirect_stderr(stderr_buffer),
-                self.assertRaises(SystemExit) as exit_context,
+            contextlib.redirect_stdout(stdout_buffer),
+            contextlib.redirect_stderr(stderr_buffer),
+            self.assertRaises(SystemExit) as exit_context,
         ):
             manage_cli.run_cli(
                 command_line_tool=self._make_syncing_command_line_tool(),
@@ -789,8 +790,8 @@ class TestHelp_Output(unittest.TestCase):
     ) -> None:
         stdout_buffer = io.StringIO()
         with (
-                contextlib.redirect_stdout(stdout_buffer),
-                self.assertRaises(SystemExit) as exit_context,
+            contextlib.redirect_stdout(stdout_buffer),
+            self.assertRaises(SystemExit) as exit_context,
         ):
             manage_cli.run_cli(
                 command_line_tool=self._make_syncing_command_line_tool(),

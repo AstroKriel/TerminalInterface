@@ -10,7 +10,12 @@ import inspect
 import shlex
 import signal
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+
+from collections.abc import (
+    Callable,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeVar
@@ -68,10 +73,7 @@ def _format_cmd(
     cmd_fits_one_line = len(cmd_on_one_line) <= _MAX_CMD_LINE_CHARS
     if (not cmd_has_groups) or cmd_fits_one_line:
         return cmd_on_one_line
-    cmd_units = [
-        shlex.join(_flatten_cmd_parts([_cmd_part]))
-        for _cmd_part in cmd_parts
-    ]
+    cmd_units = [shlex.join(_flatten_cmd_parts([_cmd_part])) for _cmd_part in cmd_parts]
     cmd_lines = [" ".join(cmd_units[:2]), *cmd_units[2:]]
     return f" \\\n{_CMD_CONTINUATION_INDENT}".join(cmd_lines)
 
@@ -114,9 +116,7 @@ def _write_action(
         )
     else:
         message_style = action.value
-    msg_rendered = message_style.render(
-        text=text,
-    )
+    msg_rendered = message_style.render(text=text)
     _manage_output.route_msg(
         msg_rendered,
         is_action=not is_skipped,
