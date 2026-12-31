@@ -157,10 +157,7 @@ def prune(
         input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
     )
     if not delete_is_confirmed:
-        manage_log.log_outcome(
-            "no backups deleted",
-            status=manage_log.OutcomeStatus.SKIPPED,
-        )
+        manage_log.log_outcome("no backups deleted", status=manage_log.OutcomeStatus.SKIPPED)
         return
     old_backup_paths = [str(DEMO_DIR / _backup_name) for _backup_name in backup_names[:num_backups_to_delete]]
     manage_shell.run_cmd_and_show_output(cmd_parts=["rm", *old_backup_paths])
@@ -180,26 +177,17 @@ def remove() -> None:
         path=DEMO_DIR,
         test_flag="-d",
     ):
-        manage_log.log_outcome(
-            "there is nothing to remove",
-            status=manage_log.OutcomeStatus.SKIPPED,
-        )
+        manage_log.log_outcome("there is nothing to remove", status=manage_log.OutcomeStatus.SKIPPED)
         return
     remove_is_confirmed = manage_log.ask(
         f"remove {DEMO_DIR} and everything in it?",
         input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
     )
     if not remove_is_confirmed:
-        manage_log.log_outcome(
-            "nothing removed",
-            status=manage_log.OutcomeStatus.SKIPPED,
-        )
+        manage_log.log_outcome("nothing removed", status=manage_log.OutcomeStatus.SKIPPED)
         return
     manage_shell.run_cmd_and_show_output(cmd_parts=["rm", "-r", str(DEMO_DIR)])
-    manage_log.log_outcome(
-        "removed the notes file and its backups",
-        status=manage_log.OutcomeStatus.SUCCESS,
-    )
+    manage_log.log_outcome("removed the notes file and its backups", status=manage_log.OutcomeStatus.SUCCESS)
 
 
 ##

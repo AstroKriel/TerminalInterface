@@ -117,10 +117,7 @@ def _write_action(
     else:
         message_style = action.value
     msg_rendered = message_style.render(text=text)
-    _manage_output.route_msg(
-        msg_rendered,
-        is_action=not is_skipped,
-    )
+    _manage_output.route_msg(msg_rendered, is_action=not is_skipped)
     if is_skipped:
         _manage_output.record_skipped_action()
 
@@ -345,10 +342,7 @@ def _write_action_items(
     """Write the items of an action under it; hidden along with the action, unless the action was skipped."""
     for item_name, item_value in items.items():
         msg_rendered = _message_styles.ITEM_STYLE.render(text=f"{item_name} = {item_value}")
-        _manage_output.route_msg(
-            f"{_ACTION_ITEM_INDENT}{msg_rendered}",
-            is_action=not is_skipped,
-        )
+        _manage_output.route_msg(f"{_ACTION_ITEM_INDENT}{msg_rendered}", is_action=not is_skipped)
 
 
 def _resolve_fn_kwargs(

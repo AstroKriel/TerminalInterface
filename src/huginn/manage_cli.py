@@ -374,11 +374,7 @@ def _build_arg_parser(
         description=command_line_tool.description,
         add_help=False,
     )
-    arg_parser.add_argument(
-        "-h",
-        "--help",
-        action="store_true",
-    )
+    arg_parser.add_argument("-h", "--help", action="store_true")
     for built_in_flag in _BUILT_IN_FLAGS:
         built_in_flag.add_to_arg_parser(arg_parser)
     cmd_arg_parsers = arg_parser.add_subparsers(

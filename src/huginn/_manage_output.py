@@ -164,16 +164,10 @@ def _print_to_console(
     message stays one line.
     """
     if is_return:
-        _CONSOLE_STDOUT.print(
-            msg_rendered,
-            soft_wrap=True,
-        )
+        _CONSOLE_STDOUT.print(msg_rendered, soft_wrap=True)
     else:
         narration_is_unwrapped = not _CONSOLE_STDERR.is_terminal
-        _CONSOLE_STDERR.print(
-            msg_rendered,
-            soft_wrap=narration_is_unwrapped,
-        )
+        _CONSOLE_STDERR.print(msg_rendered, soft_wrap=narration_is_unwrapped)
 
 
 class LogFileError(Exception):

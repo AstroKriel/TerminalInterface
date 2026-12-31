@@ -79,10 +79,7 @@ class TestRouteMsg_Streams(unittest.TestCase):
     ) -> None:
         stdout_buffer = io.StringIO()
         with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(io.StringIO()):
-            _manage_output.route_msg(
-                "returned",
-                is_return=True,
-            )
+            _manage_output.route_msg("returned", is_return=True)
         self.assertIn("returned", stdout_buffer.getvalue())
 
     def test_terminal_lines_have_no_time_stamp(

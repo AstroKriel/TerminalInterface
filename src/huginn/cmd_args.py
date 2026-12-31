@@ -337,11 +337,7 @@ class NamedArgument(_ArgumentWithNames, _ArgumentWithInputValue):
             argparse_params["required"] = True
         else:
             argparse_params["default"] = self.default_value
-        arg_parser.add_argument(
-            *self.arg_names,
-            dest=self.param_name,
-            **argparse_params,
-        )
+        arg_parser.add_argument(*self.arg_names, dest=self.param_name, **argparse_params)
 
 
 @dataclass(

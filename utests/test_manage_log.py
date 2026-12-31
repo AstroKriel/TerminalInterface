@@ -107,10 +107,7 @@ class TestLogFunctions_Output(unittest.TestCase):
         self,
     ) -> None:
         _, stderr_text = self._capture(
-            lambda: manage_log.log_note(
-                "parameters",
-                items={"pattern": "[bold]x"},
-            ),
+            lambda: manage_log.log_note("parameters", items={"pattern": "[bold]x"}),
         )
         self.assertEqual(stderr_text, "○ parameters\n    · pattern = [bold]x\n")
 
@@ -317,10 +314,7 @@ class TestAsk_Answers(unittest.TestCase):
     ) -> tuple[Any, str]:
         stderr_buffer = io.StringIO()
         with mock.patch("builtins.input", side_effect=answers), contextlib.redirect_stderr(stderr_buffer):
-            answer = manage_log.ask(
-                "save it again?",
-                input_value_type=input_value_type,
-            )
+            answer = manage_log.ask("save it again?", input_value_type=input_value_type)
         return (answer, stderr_buffer.getvalue())
 
     def test_yes_or_no_shows_the_default_and_a_piped_answer(
@@ -378,10 +372,7 @@ class TestAsk_Answers(unittest.TestCase):
             contextlib.redirect_stderr(stderr_buffer),
             self.assertRaises(SystemExit) as exit_context,
         ):
-            manage_log.ask(
-                "save it again?",
-                input_value_type=cmd_args.InputValueTypes.YES_OR_NO,
-            )
+            manage_log.ask("save it again?", input_value_type=cmd_args.InputValueTypes.YES_OR_NO)
         self.assertEqual(exit_context.exception.code, 1)
         self.assertIn(
             "↪ error: no answer to `save it again? [y/N]`: input ended.\n",
