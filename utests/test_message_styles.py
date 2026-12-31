@@ -100,7 +100,10 @@ class TestMessageStyle_Render(unittest.TestCase):
             colour=skipped_style.colour,
             label=f"{skipped_style.label} run-cmd",
         )
-        self.assertEqual(skipped_change_style.render(text="git push"), "[#B86B00]→ skipped run-cmd: git push[/]")
+        self.assertEqual(
+            skipped_change_style.render(text="git push"),
+            "[#B86B00]→ skipped run-cmd: git push[/]",
+        )
 
     def test_label_is_followed_by_one_space_without_padding(
         self,

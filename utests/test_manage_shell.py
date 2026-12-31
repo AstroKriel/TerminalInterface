@@ -735,7 +735,10 @@ class TestRunners_Timeout(unittest.TestCase):
         self,
     ) -> None:
         with mock.patch("subprocess.run") as mock_run, contextlib.redirect_stderr(io.StringIO()):
-            mock_run.return_value = mock.MagicMock(returncode=0, stdout="")
+            mock_run.return_value = mock.MagicMock(
+                returncode=0,
+                stdout="",
+            )
             manage_shell.run_cmd_and_show_output(cmd_parts=["true"])
             manage_shell.query_cmd_and_capture_output(cmd_parts=["true"])
         for call in mock_run.call_args_list:

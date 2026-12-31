@@ -446,7 +446,10 @@ class TestScriptLogFilePath_Layout(unittest.TestCase):
         log_file_path = manage_log.set_script_log_file_path(output_dir=self.output_dir)
         script_logs_dir = self.output_dir / "logs" / "ww_package._scripts.plot_slices"
         self.assertEqual(log_file_path.parent, script_logs_dir)
-        self.assertRegex(log_file_path.name, rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}-\d{{2}}_{os.getpid()}\.log$")
+        self.assertRegex(
+            log_file_path.name,
+            rf"^\d{{4}}-\d{{2}}-\d{{2}}_\d{{2}}-\d{{2}}-\d{{2}}_{os.getpid()}\.log$",
+        )
 
     def test_run_starts_with_the_cmd_then_the_header_items(
         self,

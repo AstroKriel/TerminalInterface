@@ -231,7 +231,9 @@ def _report_uncaught_exception(
             exception_traceback,
         ),
     )
-    traceback_indented = "".join(f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines())
+    traceback_indented = "".join(
+        f"    {_traceback_line}\n" for _traceback_line in traceback_text.splitlines()
+    )
     _manage_output.append_to_log_file(_manage_output.escape_markup(traceback_indented))
     sys.stderr.write(traceback_text)
 

@@ -66,11 +66,15 @@ def _get_entry_point_identity(
         return None
     if len(matching_entry_points) > 1:
         entry_point_values = ", ".join(f"`{_entry_point.value}`" for _entry_point in matching_entry_points)
-        raise ValueError(f"the installed cmd `{script_name}` points to more than one script: {entry_point_values}.")
+        raise ValueError(
+            f"the installed cmd `{script_name}` points to more than one script: {entry_point_values}.",
+        )
     module_name = matching_entry_points[0].module
     module_spec = importlib.util.find_spec(module_name)
     if (module_spec is None) or (module_spec.origin is None):
-        raise ValueError(f"the installed cmd `{script_name}` points to `{module_name}`, which cannot be found.")
+        raise ValueError(
+            f"the installed cmd `{script_name}` points to `{module_name}`, which cannot be found.",
+        )
     return ScriptIdentity(
         script_id=module_name,
         script_file_path=Path(module_spec.origin).resolve(),
@@ -102,7 +106,9 @@ def _get_project_file_identity(
         pyproject = tomllib.load(pyproject_stream)
     project_name = pyproject.get("project", {}).get("name")
     if not isinstance(project_name, str):
-        raise ValueError(f"`{pyproject_path}` has no `[project] name`, so the scripts in it have no script id.")
+        raise ValueError(
+            f"`{pyproject_path}` has no `[project] name`, so the scripts in it have no script id.",
+        )
     relative_parts = script_file_path.relative_to(project_dir).with_suffix("").parts
     script_id = ".".join([project_name.replace("-", "_"), *relative_parts])
     return ScriptIdentity(
