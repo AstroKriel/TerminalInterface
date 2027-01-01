@@ -170,6 +170,25 @@ def _print_to_console(
         _CONSOLE_STDERR.print(msg_rendered, soft_wrap=narration_is_unwrapped)
 
 
+def get_narration_console() -> rich_Console:
+    """Give the console that narration goes to, for output that redraws itself."""
+    return _CONSOLE_STDERR
+
+
+def check_narration_is_in_terminal() -> bool:
+    return _CONSOLE_STDERR.is_terminal
+
+
+def print_narration(
+    msg_rendered: str,
+) -> None:
+    """Print narration that is not worth keeping in the log file, e.g. how far along a task is."""
+    _print_to_console(
+        msg_rendered=msg_rendered,
+        is_return=False,
+    )
+
+
 class LogFileError(Exception):
     """A tool set no log file path, or the log file could not be written, so the run stops before anything else."""
 

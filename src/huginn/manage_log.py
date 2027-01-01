@@ -20,10 +20,12 @@ from typing import Any, NoReturn
 from huginn import (
     _manage_output,
     _message_styles,
+    _progress_bar,
     _script_ids,
     cmd_args,
 )
 from huginn._message_styles import OutcomeStatus as OutcomeStatus
+from huginn._progress_bar import ProgressBar as ProgressBar
 
 ##
 ## === LOG FILE
@@ -154,6 +156,25 @@ def log_outcome(
     )
     if items is not None:
         _render_and_route_items(items)
+
+
+def show_progress(
+    text: str,
+    *,
+    total: float,
+    unit: str,
+) -> ProgressBar:
+    """
+    Show how far along a task is, on one line that redraws itself; use it in a `with` block.
+
+    Call `update` on what it gives as the work gets done, with how much of `total` that is, in `unit`, and with any
+    extra text as `detail`.
+    """
+    return _progress_bar.ProgressBar(
+        text,
+        total=total,
+        unit=unit,
+    )
 
 
 def log_return(
