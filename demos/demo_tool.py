@@ -191,61 +191,85 @@ def remove() -> None:
 
 
 ##
-## === TOOL
+## === COMMAND TABLE
 ##
+
+## --- SET UP AND TEAR DOWN
+
+_CREATE_CMD = manage_cli.Command(
+    name="create",
+    description="create an empty notes file",
+    fn=create,
+)
+
+_REMOVE_CMD = manage_cli.Command(
+    name="remove",
+    description="remove the notes file and its backups, after asking",
+    fn=remove,
+)
+
+## --- CHECK
+
+_STATUS_CMD = manage_cli.Command(
+    name="status",
+    description="show the notes file and its backups",
+    fn=show_status,
+)
+
+## --- BACK UP
+
+_BACKUP_CMD = manage_cli.Command(
+    name="backup",
+    description="rename the notes file with the date and time",
+    fn=backup,
+)
+
+_PRUNE_CMD = manage_cli.Command(
+    name="prune",
+    description="delete the oldest backups, after asking",
+    fn=prune,
+    args=[
+        cmd_args.NamedArgument(
+            long_arg_name="keep",
+            description="how many of the newest backups to keep",
+            input_value_type=cmd_args.InputValueTypes.NUMBER,
+            is_required=True,
+        ),
+    ],
+)
+
+## --- GROUPS
+
+_SET_UP_AND_TEAR_DOWN_GROUP = manage_cli.CommandGroup(
+    title="Set up and tear down",
+    cmds=[
+        _CREATE_CMD,
+        _REMOVE_CMD,
+    ],
+)
+
+_CHECK_GROUP = manage_cli.CommandGroup(
+    title="Check",
+    cmds=[
+        _STATUS_CMD,
+    ],
+)
+
+_BACK_UP_GROUP = manage_cli.CommandGroup(
+    title="Back up",
+    cmds=[
+        _BACKUP_CMD,
+        _PRUNE_CMD,
+    ],
+)
 
 COMMAND_LINE_TOOL = manage_cli.CommandLineTool(
     name="huginn_demo",
     description="a demo of a huginn tool; keeps dated backups of a notes file in /tmp/huginn_demo",
     cmd_groups=[
-        manage_cli.CommandGroup(
-            title="Set up and tear down",
-            cmds=[
-                manage_cli.Command(
-                    name="create",
-                    description="create an empty notes file",
-                    fn=create,
-                ),
-                manage_cli.Command(
-                    name="remove",
-                    description="remove the notes file and its backups, after asking",
-                    fn=remove,
-                ),
-            ],
-        ),
-        manage_cli.CommandGroup(
-            title="Check",
-            cmds=[
-                manage_cli.Command(
-                    name="status",
-                    description="show the notes file and its backups",
-                    fn=show_status,
-                ),
-            ],
-        ),
-        manage_cli.CommandGroup(
-            title="Back up",
-            cmds=[
-                manage_cli.Command(
-                    name="backup",
-                    description="rename the notes file with the date and time",
-                    fn=backup,
-                ),
-                manage_cli.Command(
-                    name="prune",
-                    description="delete the oldest backups, after asking",
-                    fn=prune,
-                    args=[
-                        cmd_args.NamedArgument(
-                            long_arg_name="keep",
-                            description="how many of the newest backups to keep",
-                            input_value_type=cmd_args.InputValueTypes.NUMBER,
-                            is_required=True,
-                        ),
-                    ],
-                ),
-            ],
-        ),
+        _SET_UP_AND_TEAR_DOWN_GROUP,
+        _CHECK_GROUP,
+        _BACK_UP_GROUP,
     ],
 )
 
