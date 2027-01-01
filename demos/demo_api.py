@@ -14,6 +14,7 @@ removed again at the end.
 
 ## stdlib
 import shutil
+import time
 
 from pathlib import Path
 
@@ -78,6 +79,14 @@ def main() -> None:
             "solver": "hll",
         },
     )
+    with manage_log.show_progress(
+        "progress of a long task",
+        total=20,
+        unit="steps",
+    ) as progress_bar:
+        for step_index in range(20):
+            time.sleep(0.1)
+            progress_bar.update(step_index + 1, detail="with extra text")
     manage_log.log_return("what the tool returns, plain on stdout")
 
 
